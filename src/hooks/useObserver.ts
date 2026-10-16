@@ -39,6 +39,37 @@ export function useInView<T extends HTMLElement>(options?: IntersectionObserverI
   return { ref, inView }
 }
 
+export function useParallax<T extends HTMLElement>(strength = 14) {
+  const ref = useRef<T>(null)
+  const reduced = usePrefersReducedMotion()
+
+  useEffect(() => {
+    const node = ref.current
+    if (!node || reduced) return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const rect = node.getBoundingClientRect()
+      const centre = rect.top + rect.height / 2
+      const progress = (centre - window.innerHeight / 2) / window.innerHeight
+      node.style.setProperty('--parallax', `${(-progress * strength).toFixed(2)}px`)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [reduced, strength])
+
+  return ref
+}
+
 export function useScrollProgress() {
   const [progress, setProgress] = useState(0)
   useEffect(() => {

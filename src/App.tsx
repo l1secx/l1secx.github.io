@@ -6,6 +6,9 @@ import Navigation from './components/Navigation'
 import CommandPalette from './components/CommandPalette'
 import CursorGlow from './components/CursorGlow'
 import AmbientField from './components/AmbientField'
+import ScanlineField from './components/ScanlineField'
+import CursorTrail from './components/CursorTrail'
+import RippleField from './components/RippleField'
 import BootSequence from './components/BootSequence'
 import Marquee from './components/Marquee'
 import SectionRail from './components/SectionRail'
@@ -132,6 +135,9 @@ function Shell() {
     <ScrollToTop />
     <AmbientField />
     <CursorGlow />
+    <ScanlineField />
+    <CursorTrail />
+    <RippleField />
     <BootSequence />
     <Navigation onOpenPalette={openPalette} />
     <SectionRail />

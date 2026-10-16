@@ -7,8 +7,9 @@ import ParticleField from '../components/ParticleField'
 import Reveal from '../components/Reveal'
 import Magnetic from '../components/Magnetic'
 import ScrambleText from '../components/ScrambleText'
+import GlitchText from '../components/GlitchText'
 import networkVisual from '../assets/network-visual.svg'
-import { usePrefersReducedMotion } from '../hooks/useObserver'
+import { useParallax, usePrefersReducedMotion } from '../hooks/useObserver'
 
 function SplitTitle({ highlight }: { highlight: string }) {
   const words = highlight.split(' ')
@@ -24,6 +25,7 @@ export default function Hero() {
   const { t, i18n } = useTranslation()
   const reduced = usePrefersReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
+  const depthRef = useParallax<HTMLSpanElement>(26)
   const [greeting, setGreeting] = useState('')
 
   useEffect(() => {
@@ -54,10 +56,11 @@ export default function Hero() {
   }, [i18n.resolvedLanguage])
 
   return <section className="hero section-shell" id="home" ref={sectionRef}>
+    <span className="hero-depth" ref={depthRef} aria-hidden="true" />
     <ParticleField />
     {reduced && <img className="hero-network" src={networkVisual} alt="" aria-hidden="true" />}
     <div className="hero-copy">
-      <p className="eyebrow"><span className="eyebrow-mark" /> {t('hero.eyebrow')}</p>
+      <p className="eyebrow"><span className="eyebrow-mark" /> <ScrambleText text={t('hero.eyebrow')} /></p>
       <h1>
         {t('hero.title')}{' '}
         <SplitTitle highlight={t('hero.titleHighlight')} />
@@ -72,7 +75,7 @@ export default function Hero() {
       </Reveal>
     </div>
     <Reveal as="div" className="hero-aside" delay={140}>
-      <div className="hero-index"><span>{t('hero.indexA')}</span><ScrambleText text={t('hero.indexB')} /></div>
+      <div className="hero-index"><GlitchText text={t('hero.indexA')} auto /><ScrambleText text={t('hero.indexB')} /></div>
       <TerminalCard />
     </Reveal>
     <Link className="scroll-cue" to="/about" aria-label={t('a11y.scrollCue')}>

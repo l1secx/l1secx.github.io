@@ -17,6 +17,21 @@ export default function BootSequence() {
   const { t } = useTranslation()
   const [active, setActive] = useState(shouldBoot)
   const [leaving, setLeaving] = useState(false)
+  const [percent, setPercent] = useState(0)
+
+  useEffect(() => {
+    if (!active) return
+    let raf = 0
+    const start = performance.now()
+    const duration = 2200
+    const tick = (now: number) => {
+      const ratio = Math.min(1, (now - start) / duration)
+      setPercent(Math.round(ratio * 100))
+      if (ratio < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [active])
 
   useEffect(() => {
     if (!active) return
@@ -62,7 +77,7 @@ export default function BootSequence() {
       <ul className="boot-log">
         {lines.map((line, index) => <li key={line} style={{ animationDelay: `${index * 300}ms` }}>{line}</li>)}
       </ul>
-      <p className="boot-status">{t('boot.status')}</p>
+      <p className="boot-status">{t('boot.status')} <span className="boot-pct">{String(percent).padStart(3, '0')}%</span></p>
       <p className="boot-skip">{t('boot.skip')}</p>
     </div>
   </div>

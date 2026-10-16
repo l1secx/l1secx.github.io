@@ -7,6 +7,7 @@ import { useTheme } from '../hooks/useTheme'
 import { useLanguage, type Lang } from '../hooks/useLanguage'
 import { useScrollProgress, useScrollSpy } from '../hooks/useObserver'
 import ScrollProgress from './ScrollProgress'
+import GlitchText from './GlitchText'
 
 const spyIds = sectionOrder.map(s => s.id).join('|')
 const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)
@@ -56,7 +57,7 @@ export default function Navigation({ onOpenPalette }: { onOpenPalette: () => voi
   return <header className={`site-header${scrolled ? ' is-scrolled' : ''}`} ref={navRef}>
     <ScrollProgress />
     <Link className="wordmark" to="/" aria-label={t('nav.home')}>
-      <span>K.</span><i>SECURITY &amp; SYSTEMS</i>
+      <GlitchText as="span" text="K." auto /><i>SECURITY &amp; SYSTEMS</i>
     </Link>
 
     <nav className={open ? 'main-nav is-open' : 'main-nav'} id="main-nav" aria-label={t('a11y.main')}>

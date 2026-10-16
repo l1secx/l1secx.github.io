@@ -1,6 +1,7 @@
 import { ArrowUpRight, Github, Linkedin, Mail, Instagram, Twitter } from 'lucide-react'
 import SectionHeading from '../components/SectionHeading'
 import Reveal from '../components/Reveal'
+import Magnetic from '../components/Magnetic'
 import { socials } from '../data/site'
 import { useTranslation } from 'react-i18next'
 
@@ -20,9 +21,9 @@ export default function Contact() {
       <Reveal as="p" delay={80}>{t('contact.description')}</Reveal>
       <Reveal className="contact-links" delay={160} variant="right">
         {links.map(({ label, href, icon: Icon }) => href
-          ? <a href={href} key={label} target={label === 'Email' ? undefined : '_blank'} rel="noopener noreferrer nofollow">
+          ? <Magnetic key={label}><a href={href} target={label === 'Email' ? undefined : '_blank'} rel="noopener noreferrer nofollow">
               <Icon size={16} strokeWidth={1.5} /> {label}<ArrowUpRight size={13} strokeWidth={1.5} />
-            </a>
+            </a></Magnetic>
           : <span className="contact-placeholder" key={label}>
               <Icon size={16} strokeWidth={1.5} /> {label}<i>{t('contact.addLink')}</i>
             </span>)}

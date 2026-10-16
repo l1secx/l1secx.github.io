@@ -1,7 +1,7 @@
 import type { ElementType, ReactNode } from 'react'
 import { useInView, usePrefersReducedMotion } from '../hooks/useObserver'
 
-type Variant = 'up' | 'left' | 'right' | 'scale'
+type Variant = 'up' | 'left' | 'right' | 'scale' | 'blur' | 'flip'
 
 type Props = {
   children: ReactNode
