@@ -6,6 +6,7 @@ import { sectionOrder } from '../data/site'
 import { useTheme } from '../hooks/useTheme'
 import { useLanguage, type Lang } from '../hooks/useLanguage'
 import { useScrollProgress, useScrollSpy } from '../hooks/useObserver'
+import AccentPicker from './AccentPicker'
 import ScrollProgress from './ScrollProgress'
 import GlitchText from './GlitchText'
 
@@ -69,6 +70,7 @@ export default function Navigation({ onOpenPalette }: { onOpenPalette: () => voi
       })}
 
       <div className="nav-controls">
+        <AccentPicker />
         <button type="button" className="lang-toggle" onClick={() => setLanguage(language === 'en' ? 'tr' : 'en')} aria-label={t('a11y.languageToggle')} title={t('a11y.languageToggle')}>
           <Languages size={13} strokeWidth={1.5} />
           {(['en', 'tr'] as Lang[]).map(code => (

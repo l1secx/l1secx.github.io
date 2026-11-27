@@ -2,6 +2,7 @@
   var root = document.documentElement
   var theme = 'dark'
   var lang = 'en'
+  var accent = 'ember'
   try {
     var storedTheme = localStorage.getItem('kerem.theme')
     if (storedTheme === 'light' || storedTheme === 'dark') {
@@ -22,7 +23,14 @@
   } catch (e) {
     lang = 'en'
   }
+  try {
+    var storedAccent = localStorage.getItem('kerem.accent')
+    if (/^(ember|moss|ice|amber|violet)$/.test(storedAccent || '')) accent = storedAccent
+  } catch (e) {
+    accent = 'ember'
+  }
   root.setAttribute('data-theme', theme)
+  root.setAttribute('data-accent', accent)
   root.setAttribute('lang', lang)
   root.style.colorScheme = theme
   var meta = document.querySelector('meta[name="theme-color"]')

@@ -36,6 +36,14 @@ const en = {
       dark: 'Dark',
       light: 'Light'
     },
+    accent: {
+      label: 'Accent',
+      ember: 'Ember',
+      moss: 'Moss',
+      ice: 'Ice',
+      amber: 'Amber',
+      violet: 'Violet'
+    },
     hero: {
       eyebrow: 'CYBERSECURITY · TECHNOLOGY · RESEARCH',
       title: 'Kerem explores',
@@ -216,6 +224,14 @@ const tr = {
       label: 'Tema',
       dark: 'Koyu',
       light: 'Açık'
+    },
+    accent: {
+      label: 'Vurgu rengi',
+      ember: 'Kor',
+      moss: 'Yosun',
+      ice: 'Buz',
+      amber: 'Kehribar',
+      violet: 'Mor'
     },
     hero: {
       eyebrow: 'SİBER GÜVENLİK · TEKNOLOJİ · ARAŞTIRMA',

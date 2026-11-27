@@ -29,7 +29,7 @@ export default function ParticleField() {
       return {
         line: light ? 'rgba(26,30,24,.34)' : 'rgba(180,188,174,.4)',
         dot: light ? 'rgba(26,30,24,.5)' : 'rgba(206,212,200,.62)',
-        accent: light ? 'rgba(164,70,58,.75)' : 'rgba(189,102,89,.9)',
+        accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#bd6659',
       }
     }
     let colors = palette()
@@ -127,7 +127,7 @@ export default function ParticleField() {
     })
 
     const themeObserver = new MutationObserver(onThemeChange)
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] })
 
     resize()
     frame = requestAnimationFrame(draw)

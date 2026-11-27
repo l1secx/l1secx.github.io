@@ -11,7 +11,10 @@ function read(): Theme {
   return attr === 'light' ? 'light' : 'dark'
 }
 
-export function applyTheme(theme: Theme) {
+type Origin = { x: number; y: number }
+type ViewTransitionDoc = Document & { startViewTransition?: (update: () => void) => unknown }
+
+function commit(theme: Theme, soft: boolean) {
   const root = document.documentElement
   root.setAttribute('data-theme', theme)
   root.style.colorScheme = theme
@@ -22,9 +25,24 @@ export function applyTheme(theme: Theme) {
   } catch {
     /* storage blocked — theme still applies for this session */
   }
-  root.classList.add('is-theming')
-  window.setTimeout(() => root.classList.remove('is-theming'), 420)
+  if (soft) {
+    root.classList.add('is-theming')
+    window.setTimeout(() => root.classList.remove('is-theming'), 420)
+  }
   listeners.forEach(fn => fn(theme))
+}
+
+export function applyTheme(theme: Theme, origin?: Origin) {
+  const doc = document as ViewTransitionDoc
+  const animate = origin && typeof doc.startViewTransition === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!animate) {
+    commit(theme, true)
+    return
+  }
+  const root = document.documentElement
+  root.style.setProperty('--vt-x', `${origin.x}px`)
+  root.style.setProperty('--vt-y', `${origin.y}px`)
+  doc.startViewTransition!(() => commit(theme, false))
 }
 
 export function useTheme() {
@@ -39,8 +57,9 @@ export function useTheme() {
     }
   }, [])
 
-  const toggle = useCallback(() => {
-    applyTheme(read() === 'dark' ? 'light' : 'dark')
+  const toggle = useCallback((event?: { clientX: number; clientY: number }) => {
+    const origin = event && (event.clientX || event.clientY) ? { x: event.clientX, y: event.clientY } : undefined
+    applyTheme(read() === 'dark' ? 'light' : 'dark', origin)
   }, [])
 
   return { theme, toggle, setTheme: applyTheme }

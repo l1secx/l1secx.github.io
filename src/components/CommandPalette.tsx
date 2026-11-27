@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowRight, CornerDownLeft, Languages, Moon, Search, Sun,
+  ArrowRight, CornerDownLeft, Languages, Moon, Palette, Search, Sun,
   BookOpenText, Compass, Cpu, Github, Mail, PenLine, Terminal as TerminalIcon, Wrench,
 } from 'lucide-react'
 import { sectionOrder, socials } from '../data/site'
 import { useTheme } from '../hooks/useTheme'
 import { useLanguage } from '../hooks/useLanguage'
+import { ACCENTS, useAccent } from '../hooks/useAccent'
 
 type Entry = { id: string; label: string; hint?: string; group: string; icon: typeof Search; run: () => void }
 
@@ -27,6 +28,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   const navigate = useNavigate()
   const { theme, toggle: toggleTheme } = useTheme()
   const { language, toggle: toggleLanguage } = useLanguage()
+  const { accent, next: nextAccent } = useAccent()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -59,6 +61,16 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
         },
       },
       {
+        id: 'action-accent',
+        label: `${t('accent.label')}: ${t(`accent.${ACCENTS[(ACCENTS.indexOf(accent) + 1) % ACCENTS.length]}`)}`,
+        group: t('palette.actions'),
+        icon: Palette,
+        run: () => {
+          nextAccent()
+          onClose()
+        },
+      },
+      {
         id: 'action-lang',
         label: `${t('a11y.languageToggle')} (${language === 'en' ? 'TR' : 'EN'})`,
         group: t('palette.actions'),
@@ -81,7 +93,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
       },
       {
         id: 'action-github',
-        label: 'github.com/l1secc/l1secc',
+        label: 'github.com/l1secx',
         hint: 'github',
         group: t('palette.actions'),
         icon: Github,
@@ -103,7 +115,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
       },
     )
     return items
-  }, [t, navigate, onClose, theme, language, toggleTheme, toggleLanguage])
+  }, [t, navigate, onClose, theme, language, toggleTheme, toggleLanguage, accent, nextAccent])
 
   const results = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
