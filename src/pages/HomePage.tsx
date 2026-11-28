@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowIcon, usePageTitle, pageTitleSuffix } from '../components/Chrome'
+import { TerminalCard } from '../components/Terminal'
 
 const projects = [
   {
@@ -209,23 +210,7 @@ export default function HomePage() {
             Yazıları oku <ArrowIcon />
           </Link>
         </div>
-        <div className="terminal-card" aria-label="Terminal görünümü">
-          <div className="terminal-bar">
-            <div><span /><span /><span /></div>
-            <span>~/research/journal</span>
-            <span>l1sec</span>
-          </div>
-          <div className="terminal-body">
-            <p><b>l1sec@research</b>:<i>~</i>$ ls -la ./topics</p>
-            <p className="muted">total 5</p>
-            <p>drwxr-xr-x&nbsp; <i>web-security/</i></p>
-            <p>drwxr-xr-x&nbsp; <i>ctf-writeups/</i></p>
-            <p>drwxr-xr-x&nbsp; <i>linux-internals/</i></p>
-            <p>drwxr-xr-x&nbsp; <i>reverse-engineering/</i></p>
-            <p>drwxr-xr-x&nbsp; <i>ai-security/</i></p>
-            <p className="command"><b>l1sec@research</b>:<i>~</i>$ <span className="cursor" /></p>
-          </div>
-        </div>
+        <TerminalCard />
       </section>
 
       <section className="contact section" id="contact">
