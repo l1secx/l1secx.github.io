@@ -1,0 +1,15 @@
+{
+  "title": "Abdulkerem Demir — Güvenlik Araştırmacısı",
+  "description": "Abdulkerem Demir'in güvenlik araştırmaları, projeleri ve teknik çalışmalarını bir araya getiren kişisel portfolyo.",
+  "language": "tr",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/favicon.png"
+  },
+  "accessibility": {
+    "addBypassLinks": true,
+    "ignoreReducedMotion": false
+  }
+}

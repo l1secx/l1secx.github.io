@@ -1,106 +1,37 @@
-# AGENTS.md — l1secc.github.io (Kerem Portfolio)
+# figma-make-app
 
-Vite 6 · React 18.3 · TS 5.6 · react-router-dom 7 · i18next · react-markdown 10 +
-rehype-sanitize · GitHub Pages.
+React + Vite + Tailwind CSS project running inside Figma Make.
 
-## Önce skill'i yükle
+## Development Server
 
-Bu repo için `kerem-portfolio` skill'i var: tasarım sözleşmesi, bölüm anatomisi,
-içerik yazımı, Markdown blog akışı, build/deploy. Kod okumadan veya düzenlemeden
-önce yükle. Bu dosya yalnızca skill'de olmayanları tutar.
+A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
 
-## Durum (2026-10-10)
+- Preview URL: The user can access the running app through the preview panel
+- Hot reload: Changes to source files are reflected immediately
 
-Build sağlıklı, blog prod'da çalışıyor, koyu/açık tema ve tam EN/TR i18n var.
+## Project Structure
 
-- `npm run build` temiz geçiyor. Deploy her push'ta başarılı.
-- Blog yazıları `public/content/blog/*.md`; `posts.json` (indeks) build sırasında
-  `vite.config.ts → blogIndexPlugin()` ile **otomatik üretilir**, elle tutulmaz.
-  Dev'de aynı path'i Vite middleware servis eder (`/content/blog/posts.json`).
-- Tema: `<html data-theme="dark|light">`, `localStorage['kerem.theme']`,
-  sistem tercihine düşer, FOUC'u `public/theme-init.js` engelliyor.
-- Dil: `localStorage['kerem.lang']` = `en|tr`, `<html lang>` güncellenir,
-  `public/theme-init.js` ilk yüklemede `navigator.language`'e bakar.
-- CSP build sırasında `vite.config.ts` → `cspPlugin()` ile `<meta>` olarak
-  enjekte edilir (sadece production; dev'de Vite'in inline preamble'i CSP'ye takılır).
+This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
 
-## Komutlar
+- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
+- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
+- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
+- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
+- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
+- `.mise.toml` - Toolchain versions for Node.js and pnpm
 
-```bash
-npm install      # node_modules repo ile gelmiyor, ilk komut bu
-npm run dev
-npm run build    # tsc -b && vite build → dist/
-npm run preview  # dist'i yerelde doğrula
-```
+## Dependencies
 
-- **Test / lint /typecheck script'i yok.** `npm test`, `npm run lint` uydurma.
-  Tek doğrulama aracı `tsc -b` (build'e gömülü) + `npm run preview`.
-- CI Node 24 (LTS) kullanıyor; yerel sürüm farklı olabilir (`npm ci` ikisinde de temiz).
+- Runtime: React 19 and React DOM 19
+- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
+- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
+- Formatting: oxfmt
 
-## Güvenlik kuralları
+## Styling
 
-- **`dangerouslySetInnerHTML` kullanma.** HTML gereken yerlerde i18next `<em>`
-  etiketi + `Trans` (`About.tsx` örneği).
-- Markdown `rehype-sanitize` + `skipHtml` ile render ediliyor.
-- `target="_blank"` her zaman `rel="noopener noreferrer"`.
-- `404.html` + `App.tsx → safePath()` SPA redirect'i: `//host`, `\`, kontrol
-  karakteri ve protokol-göreli yollar reddedilir. Burada gevşetme **açık
-  yönlendirme** demek.
-- `lib/blog.ts → isValidSlug()` yol geçişini engeller; `isSafeUrl()` `javascript:`
-  / `data:` reddeder.
-- Kullanıcı girdisi hiçbir yerde `eval`/`new Function` ile değerlendirilmiyor.
+This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
 
-## Veri kasıtlı olarak boş
+`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
 
-`src/data/site.ts` içindeki `projects`, `articles`, `tooling` dizileri boştur ve
-bölümler boş-durum kartı basar (`WORK IN PROGRESS`, sabit `[ 00 · 00 · 00 ]`
-koordinatları gibi). Bunlar bilinçli tasarım kararları — placeholder ya da uydurma
-veri ekleme, boş durumları "düzeltme". `socials`'ta boş link, gizlenmek yerine
-"ADD LINK" rozetiyle gösterilir; aynı mantık.
-
-## Blog içeriği (CMS yok)
-
-Blog tamamen Markdown tabanlı; admin/Decap paneli **kasıtlı olarak kaldırıldı**
-(GitHub Pages'te OAuth tamamlanamıyordu ve `posts.json`'u üretmiyordu).
-
-- Yazı: `public/content/blog/<slug>.md`, başında `---` front matter:
-  `title`, `date`, `category`, opsiyonel `image` / `excerpt`. Dosya adı = slug
-  (`2026-01-01-my-post.md` → `/blog/2026-01-01-my-post`).
-- İndeks `posts.json` **elle düzenlenmez**; build onu `.md` dosyalarından üretir
-  (`vite.config.ts → blogIndexPlugin`, dev'de middleware, build'de `emitFile`).
-- `_` / `.` ile başlayan dosyalar atlanır; `_template.md` başlangıç şablonudur.
-- Front matter parse'ı bilinçli olarak düz `key: value` (YAML bağımlılığı yok);
-  slug doğrulaması `isValidSlug()` ile aynı deseni kullanır.
-
-## Deploy
-
-`main`'e push → `.github/workflows/deploy.yml`: Node 24 → `npm ci` →
-`npm run build` → `./dist` → Pages. Yani **push = canlıya çıkma**.
-
-- `dist/` commit'leme (`.gitignore`'da).
-- Blog: `public/content/blog/` altına `.md` ekle → build indeksi üretir → blog
-  listesinde çıkar. `_` veya `.` ile başlayan dosyalar indekslenmez
-  (`_template.md` bu yüzden yayınlanmaz). CMS/admin paneli **yok**; içerik ya
-  GitHub web arayüzünden ya yerelden (git) eklenir.
-- `base: '/'` sabit, site kökten sunuluyor (custom domain `keremdemir.me`).
-
-## Stil ve düzen
-
-- Bölüm JSX'i **tek satır, yoğun**; `styles.css` elle minify-benzeri tek satır
-  kurallar. Okunabilirlik için yeniden biçimlendirme, tutarlılık için koru.
-- **Renk yalnızca CSS değişkeni.** `styles.css` içinde ham hex yazma; yeni bir
-  ton ekliyorsan hem `:root` hem `:root[data-theme='light']` altına tanımla.
-  Aksan kırmızı hâlâ sadece mikro etiket / ince çizgi / durum noktası.
-- Yeni bölüm 5 adımlık bir akış (skill'e bak). Bölüm sayısı `SectionHeading`
-  içinde değil `data/site.ts → SECTION_COUNT`'te tanımlıdır.
-- Yeni metin eklerken **her şey** `src/i18n/config.ts` içinde `en` **ve** `tr`
-  altında olmalı. Bölümler artık `data/site.ts`'ten İngilizce sabit metin okumuyor;
-  `focusAreas` yalnızca `key` + `icon` taşır, metin `t('focus.<key>.title')`.
-- Yorum yazma; ikonlar `lucide-react`, ince `strokeWidth` (1.3–1.5).
-- Yeni animasyon eklerken **her zaman** `@media(prefers-reduced-motion:no-preference)`
-  bloğuna yaz (`prefers-reduced-motion:reduce` altında hepsi kapanır).
-  Efektler ayrı bileşenlerde: `BootSequence` (ilk ziyaret, `sessionStorage['kerem.booted']`),
-  `AmbientField`, `TiltCard`, `Magnetic`, `ScrambleText`, `Marquee`, `SectionRail`,
-  `.page-transition` ve `Reveal` `variant="up|left|right|scale"` (detay: skill).
-  Animasyonlu özellik `transform` üzerinden yürüsün; `background-position` animasyonu yapma.
-- Tailwind **kaldırıldı**. Utility class kullanma; `styles.css` içine kural ekle.
+Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
