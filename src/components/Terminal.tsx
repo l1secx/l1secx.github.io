@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { runCommand, completeCommand, type CommandContext, type Line } from '../term/commands'
+import { runCommand, completeCommand, completeArgs, type CommandContext, type Line } from '../term/commands'
 
 const BOOT: Line[] = [
   { text: 'ls -la', kind: 'cmd' },
@@ -67,9 +67,28 @@ export function TerminalCard() {
 
     if (event.key === 'Tab') {
       event.preventDefault()
-      const matches = completeCommand(value.trim())
+      const trimmed = value.trim()
+      const spaceAt = value.indexOf(' ')
+
+      if (spaceAt === -1) {
+        const matches = completeCommand(trimmed)
+        if (matches.length === 1) {
+          setValue(`${matches[0]} `)
+        } else if (matches.length > 1) {
+          const commandLine: Line = { text: value, kind: 'cmd', cwd }
+          setLines((prev) =>
+            [...prev, commandLine, { text: matches.join('  '), kind: 'muted' }].slice(-300),
+          )
+        }
+        return
+      }
+
+      const cmd = value.slice(0, spaceAt)
+      const rest = value.slice(spaceAt + 1)
+      const token = rest.split(/\s+/).pop() ?? ''
+      const matches = completeArgs(cmd, token)
       if (matches.length === 1) {
-        setValue(`${matches[0]} `)
+        setValue(`${value.slice(0, value.length - token.length)}${matches[0]} `)
       } else if (matches.length > 1) {
         const commandLine: Line = { text: value, kind: 'cmd', cwd }
         setLines((prev) =>
