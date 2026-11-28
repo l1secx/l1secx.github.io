@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      seoFiles(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -216,6 +217,50 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
           tags,
         }
       },
+    },
+  }
+}
+
+/**
+ * Emits sitemap.xml and robots.txt from the blog content at build time.
+ * Blog posts live in content/blog/*.md, one file per route /blog/<slug>.
+ * The canonical base URL comes from public/CNAME (GitHub Pages custom domain)
+ * and falls back to the pages.github.io URL when no CNAME exists.
+ */
+function seoFiles(config: FigmaSiteConfiguration): Plugin {
+  return {
+    name: 'seo-files',
+    generateBundle() {
+      let base = 'https://l1secx.github.io'
+      try {
+        base = 'https://' + fs.readFileSync(path.resolve(__dirname, 'public/CNAME'), 'utf8').trim()
+      } catch {}
+
+      const blogDir = path.resolve(__dirname, 'content/blog')
+      let slugs: string[] = []
+      try {
+        slugs = fs
+          .readdirSync(blogDir)
+          .filter((file) => file.endsWith('.md'))
+          .map((file) => encodeURIComponent(file.replace(/\.md$/, '')))
+      } catch {}
+
+      const locations = [`${base}/`, `${base}/blog`, ...slugs.map((slug) => `${base}/blog/${slug}`)]
+      const sitemap =
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        locations.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n') +
+        '\n</urlset>\n'
+
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
+
+      if (config.robots?.index !== false) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'robots.txt',
+          source: `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`,
+        })
+      }
     },
   }
 }
