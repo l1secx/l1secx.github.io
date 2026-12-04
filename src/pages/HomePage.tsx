@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent } from 'react'
+import { useRef, type CSSProperties, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowIcon, usePageMeta, pageTitleSuffix } from '../components/Chrome'
 import { TerminalCard } from '../components/Terminal'
@@ -83,9 +83,10 @@ function Crosshair() {
   )
 }
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, index }: { project: Project; index: number }) {
   const tilt = useTilt(4)
   const className = `project-card${project.featured ? ' featured' : ''}`
+  const style = { '--i': index } as CSSProperties
 
   const content = (
     <>
@@ -120,13 +121,19 @@ function ProjectCard({ project }: { project: Project }) {
       href={project.href}
       target="_blank"
       rel="noreferrer"
+      style={style}
       onMouseMove={tilt.onMouseMove}
       onMouseLeave={tilt.onMouseLeave}
     >
       {content}
     </a>
   ) : (
-    <article className={className} onMouseMove={tilt.onMouseMove} onMouseLeave={tilt.onMouseLeave}>
+    <article
+      className={className}
+      style={style}
+      onMouseMove={tilt.onMouseMove}
+      onMouseLeave={tilt.onMouseLeave}
+    >
       {content}
     </article>
   )
@@ -328,8 +335,8 @@ export default function HomePage() {
 
           <Reveal delay={60}>
             <div className="project-grid">
-              {projects.map((project) => (
-                <ProjectCard project={project} key={project.name} />
+              {projects.map((project, index) => (
+                <ProjectCard project={project} index={index} key={project.name} />
               ))}
             </div>
           </Reveal>

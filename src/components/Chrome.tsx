@@ -257,7 +257,9 @@ export function Layout() {
     <div className="site-shell">
       <ScrollProgress />
       <Header />
-      <Outlet />
+      <div className="route" key={location.pathname}>
+        <Outlet />
+      </div>
       <Footer />
     </div>
   )

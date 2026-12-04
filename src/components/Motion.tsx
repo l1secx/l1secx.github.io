@@ -142,16 +142,40 @@ export function useScrollProgress() {
   return progress
 }
 
-/** İlerleme çubuğunu izole eder: Layout kaydırma sırasında yeniden render olmaz. */
+/**
+ * İlerleme çubuğu: state yerine doğrudan DOM'a yazar.
+ * Böylece kaydırma sırasında React render döngüsü hiç çalışmaz.
+ */
 export function ScrollProgress() {
-  const progress = useScrollProgress()
-  return (
-    <div
-      className="progress-bar"
-      style={{ transform: `scaleX(${progress})` }}
-      aria-hidden="true"
-    />
-  )
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight
+      const progress = scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0
+      el.style.transform = `scaleX(${progress.toFixed(4)})`
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return <div className="progress-bar" ref={ref} aria-hidden="true" />
 }
 
 /* Bölüm göstergesi: hangi bölüm ekranda? */
