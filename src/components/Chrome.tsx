@@ -99,11 +99,15 @@ function Header() {
     const onScroll = () => {
       const y = window.scrollY
       setScrolled(y > 28)
+      const delta = y - last
       if (menuOpen) {
         setHidden(false)
-      } else {
-        // Aşağı kaydırırken gizlen, yukarı çıkarken geri gel.
-        setHidden(y > 520 && y > last + 4)
+      } else if (delta > 4) {
+        // Aşağı: menüyü gizle.
+        setHidden(y > 520)
+      } else if (delta < -8) {
+        // Yukarı: geri getir.
+        setHidden(false)
       }
       last = y
     }
