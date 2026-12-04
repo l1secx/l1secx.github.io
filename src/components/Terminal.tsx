@@ -139,6 +139,7 @@ export function TerminalCard() {
         onClick={() => inputRef.current?.focus()}
         role="log"
         aria-label="Terminal çıktısı"
+        data-lenis-prevent
       >
         {lines.map(renderLine)}
         <p className="command terminal-prompt">

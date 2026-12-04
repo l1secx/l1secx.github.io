@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Clock, ScrollProgress } from './Motion'
+import { initSmoothScroll, scrollToTarget } from '../lib/smoothScroll'
 
 export function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -231,15 +232,25 @@ function Footer() {
 export function Layout() {
   const location = useLocation()
 
+  useEffect(() => initSmoothScroll(), [])
+
   useEffect(() => {
     if (location.hash) {
-      const element = document.getElementById(location.hash.slice(1))
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        return
+      const id = location.hash.slice(1)
+      // Rota değişiminde bölüm bir sonraki karede kesinleşir; o zaman ölç.
+      let inner = 0
+      const outer = window.requestAnimationFrame(() => {
+        inner = window.requestAnimationFrame(() => {
+          const element = document.getElementById(id)
+          if (element) scrollToTarget(element)
+        })
+      })
+      return () => {
+        window.cancelAnimationFrame(outer)
+        window.cancelAnimationFrame(inner)
       }
     }
-    window.scrollTo(0, 0)
+    scrollToTarget(0, true)
   }, [location])
 
   return (
