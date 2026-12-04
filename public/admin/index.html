@@ -1118,6 +1118,7 @@
           'X-GitHub-Api-Version': '2022-11-28',
           ...(options.headers || {}),
         }
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json'
         if (state.token) headers.Authorization = 'Bearer ' + state.token
 
         const response = await fetch(API + path, { ...options, headers })
