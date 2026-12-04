@@ -2,7 +2,7 @@ import { useRef, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowIcon, usePageMeta, pageTitleSuffix } from '../components/Chrome'
 import { TerminalCard } from '../components/Terminal'
-import { Clock, Marquee, Reveal, useSectionSpy, useTilt } from '../components/Motion'
+import { Clock, Marquee, Reveal, useTilt } from '../components/Motion'
 import { TOTAL_RECORDS } from '../term/commands'
 
 type Project = {
@@ -73,14 +73,6 @@ const tickerItems = [
   'İSTANBUL',
 ]
 
-const sections = [
-  { id: 'about', label: 'Hakkımda' },
-  { id: 'focus', label: 'Odak' },
-  { id: 'work', label: 'İşler' },
-  { id: 'research', label: 'Günlük' },
-  { id: 'contact', label: 'İletişim' },
-]
-
 function Crosshair() {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -147,7 +139,6 @@ export default function HomePage() {
       "Abdulkerem Demir'in güvenlik araştırmaları, projeleri ve teknik çalışmalarını bir araya getiren kişisel portfolyo.",
     path: '/',
   })
-  const active = useSectionSpy(sections.map((section) => section.id))
   const heroRef = useRef<HTMLElement>(null)
 
   const onHeroMove = (event: MouseEvent<HTMLElement>) => {
@@ -160,19 +151,6 @@ export default function HomePage() {
 
   return (
     <>
-      <nav className="rail" aria-label="Bölümler">
-        {sections.map((section) => (
-          <a
-            key={section.id}
-            href={`#${section.id}`}
-            className={active === section.id ? 'is-active' : undefined}
-          >
-            <em>{section.label}</em>
-            <b />
-          </a>
-        ))}
-      </nav>
-
       <main id="top">
         <section className="hero" aria-labelledby="hero-title" ref={heroRef} onMouseMove={onHeroMove}>
           <div className="hero-grid" aria-hidden="true" />

@@ -748,9 +748,9 @@ body::after {
   padding-top: 22px;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
-  gap: 13px;
-  letter-spacing: 0.06em;
+  font-size: 10.5px;
+  gap: 12px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -758,12 +758,12 @@ body::after {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  color: var(--ink);
+  color: #23251f;
   white-space: nowrap;
 }
 
 .dossier-row span {
-  color: var(--muted);
+  color: #5d5f54;
   font-size: 9px;
   letter-spacing: 0.16em;
 }
@@ -1566,53 +1566,6 @@ footer {
 
 .footer-bottom b { color: rgba(243, 239, 228, 0.75); font-weight: 400; }
 
-/* ---------- section rail ---------- */
-
-.rail {
-  position: fixed;
-  z-index: 60;
-  top: 50%;
-  right: 20px;
-  display: grid;
-  gap: 14px;
-  transform: translateY(-50%);
-}
-
-.rail a {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  color: rgba(243, 239, 228, 0.28);
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  transition: color 300ms ease;
-}
-
-.rail a em {
-  overflow: hidden;
-  max-width: 0;
-  font-style: normal;
-  white-space: nowrap;
-  transition: max-width 400ms var(--ease);
-}
-
-.rail a b {
-  width: 14px;
-  height: 1px;
-  background: currentColor;
-  font-weight: 400;
-  transition: width 400ms var(--ease), background 300ms ease;
-}
-
-.rail a:hover { color: var(--paper); }
-.rail a:hover em { max-width: 90px; }
-
-.rail a.is-active { color: var(--acid); }
-.rail a.is-active b { width: 26px; }
-
 /* ---------- blog / post pages ---------- */
 
 .page-hero {
@@ -1984,7 +1937,6 @@ footer {
 /* ---------- responsive ---------- */
 
 @media (max-width: 1180px) {
-  .rail { display: none; }
   .project-card:nth-child(n) { grid-column: span 6; }
   .footer-top { grid-template-columns: 1fr 1fr; }
   .footer-top > *:last-child { grid-column: 2; }
