@@ -414,10 +414,32 @@ function seoFiles(config: FigmaSiteConfiguration): Plugin {
   }
 }
 
+/** Rewrites the app shell's static head so crawlers see per-route metadata. */
+function routeHtml(
+  html: string,
+  meta: { title: string; description: string; url: string; type: string },
+): string {
+  const title = xmlEscape(meta.title)
+  const description = xmlEscape(meta.description)
+  const url = xmlEscape(meta.url)
+
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${description}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${description}$2`)
+    .replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${meta.type}$2`)
+    .replace(
+      '</head>',
+      `  <meta property="og:url" content="${url}">\n    <link rel="canonical" href="${url}">\n  </head>`,
+    )
+}
+
 /**
- * GitHub Pages serves dist/404.html for unknown paths. Copying the built
- * index shell there lets React Router render the right route (or the 404
- * page) while keeping the original URL — no query-string redirect needed.
+ * GitHub Pages serves dist/404.html for unknown paths and a directory's
+ * index.html for known ones. Emitting the app shell at /blog/ and
+ * /blog/<slug>/ keeps deep links on a real 200 response (better for
+ * crawlers and first paint), while 404.html still renders the SPA 404.
  */
 function spaFallback(): Plugin {
   let outDir = 'dist'
@@ -428,12 +450,43 @@ function spaFallback(): Plugin {
       outDir = config.build.outDir
     },
     closeBundle() {
-      const indexFile = path.resolve(__dirname, outDir, 'index.html')
+      const out = path.resolve(__dirname, outDir)
+      const indexFile = path.join(out, 'index.html')
       if (!fs.existsSync(indexFile)) return
-      const html = fs
-        .readFileSync(indexFile, 'utf8')
-        .replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>')
-      fs.writeFileSync(path.resolve(__dirname, outDir, '404.html'), html)
+
+      const html = fs.readFileSync(indexFile, 'utf8')
+      const base = siteBase()
+      fs.writeFileSync(
+        path.join(out, '404.html'),
+        html.replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>'),
+      )
+
+      const blogIndexDir = path.join(out, 'blog')
+      fs.mkdirSync(blogIndexDir, { recursive: true })
+      fs.writeFileSync(
+        path.join(blogIndexDir, 'index.html'),
+        routeHtml(html, {
+          title: 'Araştırma Günlüğü — Abdulkerem Demir — Güvenlik Araştırmacısı',
+          description:
+            'CTF çözümleri, web güvenliği deneyleri, tersine mühendislik, Linux ve AI güvenliği üzerine araştırma notları.',
+          url: `${base}/blog`,
+          type: 'website',
+        }),
+      )
+
+      for (const post of readBlogPosts(path.resolve(__dirname, 'content/blog'))) {
+        const postDir = path.join(blogIndexDir, post.slug)
+        fs.mkdirSync(postDir, { recursive: true })
+        fs.writeFileSync(
+          path.join(postDir, 'index.html'),
+          routeHtml(html, {
+            title: `${post.title} — l1sec/`,
+            description: post.summary,
+            url: `${base}/blog/${post.slug}`,
+            type: 'article',
+          }),
+        )
+      }
     },
   }
 }
