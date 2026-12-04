@@ -59,7 +59,7 @@ export function Film({
         const distance = position - i
         const abs = Math.abs(distance)
         // Sahne merkezde tam görünür; arada karartmaya iner, metinler üst üste binmez.
-        const opacity = abs <= 0.25 ? 1 : Math.max(0, 1 - (abs - 0.25) / 0.19)
+        const opacity = abs <= 0.25 ? 1 : Math.max(0, 1 - (abs - 0.25) / 0.25)
 
         layer.style.opacity = opacity.toFixed(3)
         layer.style.transform =
