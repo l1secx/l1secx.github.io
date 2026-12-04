@@ -1,13 +1,1832 @@
 <!doctype html>
+<!--
+  Yönetim paneli — tek dosya, derleme adımı yok.
+  GitHub REST API ile konuşur: içerik/blog okur, commit eder, siler, deploy tetikler.
+
+  - Belirteç: fine-grained PAT (Contents read/write, Actions read/write, Metadata read),
+    tarayıcıda localStorage "l1sec-admin" altında tutulur; repoya asla yazılmaz.
+  - Frontmatter sözleşmesi src/blog/posts.ts ile aynı: title, date, summary, tags, draft.
+  - ?demo ekleyerek ağ çağrısı yapmadan arayüzü örnek veriyle görebilirsin.
+  - Vite dev sunucusu /admin/ isteğini SPA'ya yönlendirir; yerelde görmek için
+    `npm run build` sonrası dist/ klasörünü servis et.
+-->
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="/favicon.png" />
-    <title>Yönetim Paneli — l1sec/</title>
+    <title>Yönetim — l1sec/</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Manrope:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #0a0b09;
+        --ink-2: #111310;
+        --ink-3: #191b17;
+        --line: rgba(243, 239, 228, 0.13);
+        --line-2: rgba(243, 239, 228, 0.22);
+        --paper: #f3efe4;
+        --acid: #c9ff2f;
+        --ember: #ff5b3a;
+        --muted: rgba(243, 239, 228, 0.58);
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --display: 'Bricolage Grotesque', 'Manrope', sans-serif;
+        --body: 'Manrope', system-ui, sans-serif;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { height: 100%; }
+
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: var(--body);
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body::after {
+        position: fixed;
+        z-index: 99;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+        content: '';
+        opacity: 0.035;
+        pointer-events: none;
+      }
+
+      a { color: inherit; }
+      ::selection { background: var(--acid); color: var(--ink); }
+
+      button, input, textarea, select { font: inherit; color: inherit; }
+      button { border: 0; background: none; cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+
+      /* ---------- giriş ---------- */
+
+      .auth {
+        display: grid;
+        min-height: 100vh;
+        padding: 40px 24px;
+        place-items: center;
+      }
+
+      .auth-card {
+        width: min(560px, 100%);
+        padding: 32px;
+        border: 1px solid var(--line-2);
+        border-radius: 14px;
+        background: var(--ink-2);
+      }
+
+      .auth-mark {
+        display: flex;
+        align-items: baseline;
+        font-family: var(--display);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .auth-mark span { color: var(--acid); font-weight: 300; }
+
+      .auth h1 {
+        margin: 22px 0 10px;
+        font-family: var(--display);
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+
+      .auth p { margin: 0 0 22px; color: var(--muted); line-height: 1.7; }
+
+      .steps {
+        display: grid;
+        margin: 0 0 24px;
+        padding: 16px;
+        border: 1px dashed var(--line-2);
+        border-radius: 10px;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: rgba(243, 239, 228, 0.65);
+        line-height: 1.6;
+      }
+
+      .steps b { color: var(--acid); font-weight: 500; }
+
+      .field { display: grid; gap: 7px; margin-bottom: 14px; }
+
+      .field > label {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      input[type='text'],
+      input[type='password'],
+      input[type='search'],
+      input[type='date'],
+      textarea,
+      select {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid var(--line-2);
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 13px;
+        transition: border-color 200ms ease, box-shadow 200ms ease;
+      }
+
+      textarea { resize: vertical; }
+
+      input:focus, textarea:focus, select:focus {
+        border-color: rgba(201, 255, 47, 0.5);
+        box-shadow: 0 0 0 3px rgba(201, 255, 47, 0.12);
+        outline: none;
+      }
+
+      .btn {
+        display: inline-flex;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 16px;
+        border: 1px solid var(--line-2);
+        border-radius: 100px;
+        color: var(--paper);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        transition: background 200ms ease, border-color 200ms ease, color 200ms ease, transform 200ms var(--ease);
+      }
+
+      .btn:hover { border-color: rgba(243, 239, 228, 0.4); transform: translateY(-1px); }
+
+      .btn-primary {
+        border-color: var(--acid);
+        background: var(--acid);
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .btn-primary:hover { background: #dcff7a; border-color: #dcff7a; }
+
+      .btn-danger { border-color: rgba(255, 91, 58, 0.4); color: #ff8a72; }
+      .btn-danger:hover { background: rgba(255, 91, 58, 0.12); border-color: var(--ember); }
+
+      .btn:disabled { opacity: 0.45; transform: none; cursor: default; }
+
+      .hint {
+        margin-top: 14px;
+        color: rgba(243, 239, 228, 0.56);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.7;
+      }
+
+      .error {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 91, 58, 0.4);
+        border-radius: 8px;
+        background: rgba(255, 91, 58, 0.08);
+        color: #ff9c8a;
+        font-size: 12px;
+      }
+
+      /* ---------- iskelet ---------- */
+
+      .shell {
+        display: grid;
+        min-height: 100vh;
+        grid-template-columns: 232px minmax(0, 1fr);
+      }
+
+      .side {
+        position: sticky;
+        top: 0;
+        display: flex;
+        height: 100vh;
+        flex-direction: column;
+        padding: 22px 18px;
+        border-right: 1px solid var(--line);
+        background: var(--ink-2);
+        gap: 20px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-family: var(--display);
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .brand em { color: var(--acid); font-style: normal; font-weight: 300; }
+
+      .repo-pill {
+        display: grid;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        gap: 4px;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        color: var(--muted);
+      }
+
+      .repo-pill b {
+        overflow: hidden;
+        color: var(--paper);
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .nav { display: grid; gap: 3px; }
+
+      .nav button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 8px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-align: left;
+        text-transform: uppercase;
+        transition: background 160ms ease, color 160ms ease;
+      }
+
+      .nav button:hover { background: rgba(243, 239, 228, 0.05); color: var(--paper); }
+      .nav button.is-active { background: rgba(201, 255, 47, 0.1); color: var(--acid); }
+      .nav button i { font-style: normal; opacity: 0.5; }
+
+      .side-foot {
+        display: grid;
+        margin-top: auto;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 9px;
+        color: rgba(243, 239, 228, 0.55);
+        line-height: 1.6;
+      }
+
+      .side-foot b { color: rgba(243, 239, 228, 0.8); font-weight: 400; }
+
+      .main { min-width: 0; padding: 26px 30px 60px; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 26px;
+        gap: 16px;
+      }
+
+      .topbar h1 {
+        margin: 0;
+        font-family: var(--display);
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+
+      .sub {
+        margin-top: 4px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      .grid { display: grid; gap: 14px; }
+      .stats { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+      .card {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--ink-2);
+      }
+
+      .stat-label {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .stat-value {
+        margin-top: 8px;
+        font-family: var(--display);
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+
+      .stat-note {
+        margin-top: 6px;
+        font-family: var(--mono);
+        font-size: 9px;
+        color: rgba(243, 239, 228, 0.62);
+      }
+
+      .panel-grid {
+        display: grid;
+        margin-top: 14px;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        gap: 12px;
+      }
+
+      .panel-head h2 {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 228, 0.85);
+      }
+
+      .row-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        gap: 10px;
+        font-size: 12px;
+      }
+
+      .row-item:first-of-type { border-top: 0; }
+      .row-item .grow { min-width: 0; flex: 1; }
+
+      .row-item .title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .row-item .meta {
+        margin-top: 2px;
+        color: rgba(243, 239, 228, 0.62);
+        font-family: var(--mono);
+        font-size: 9px;
+      }
+
+      .row-item a:hover { color: var(--acid); }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        flex: none;
+        border-radius: 50%;
+        background: rgba(243, 239, 228, 0.25);
+      }
+
+      .dot.ok { background: var(--acid); box-shadow: 0 0 8px rgba(201, 255, 47, 0.5); }
+      .dot.fail { background: var(--ember); }
+      .dot.run { background: #f0b23a; animation: pulse 1.4s ease-in-out infinite; }
+
+      @keyframes pulse { 50% { opacity: 0.35; } }
+
+      .tag {
+        display: inline-flex;
+        padding: 3px 8px;
+        border: 1px solid var(--line-2);
+        border-radius: 100px;
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 228, 0.72);
+      }
+
+      .tag.acid { border-color: rgba(201, 255, 47, 0.35); color: var(--acid); }
+      .tag.warn { border-color: rgba(240, 178, 58, 0.4); color: #f0b23a; }
+      .tag.bad { border-color: rgba(255, 91, 58, 0.4); color: #ff8a72; }
+
+      /* ---------- yazılar ---------- */
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        margin-bottom: 14px;
+        gap: 10px;
+      }
+
+      .toolbar input { max-width: 320px; }
+
+      .post-row {
+        display: grid;
+        align-items: center;
+        width: 100%;
+        padding: 14px 12px;
+        border-top: 1px solid var(--line);
+        gap: 12px;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        text-align: left;
+        transition: background 160ms ease, padding 160ms ease;
+      }
+
+      .post-row:hover { padding-left: 16px; background: rgba(243, 239, 228, 0.03); }
+
+      .post-row .num {
+        color: rgba(243, 239, 228, 0.3);
+        font-family: var(--mono);
+        font-size: 9.5px;
+      }
+
+      .post-row h3 {
+        margin: 0;
+        overflow: hidden;
+        font-family: var(--display);
+        font-size: 17px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .post-row .meta {
+        display: block;
+        margin-top: 3px;
+        color: rgba(243, 239, 228, 0.62);
+        font-family: var(--mono);
+        font-size: 9px;
+      }
+
+      /* ---------- editör ---------- */
+
+      .editor { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+
+      .editor-fields { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+      .editor-fields .span-2 { grid-column: 1 / -1; }
+
+      .editor textarea.body {
+        min-height: 420px;
+        font-family: var(--mono);
+        font-size: 12.5px;
+        line-height: 1.8;
+      }
+
+      .preview {
+        overflow-y: auto;
+        max-height: 460px;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 13.5px;
+        line-height: 1.75;
+      }
+
+      .preview h1, .preview h2, .preview h3 {
+        font-family: var(--display);
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .preview h2 { margin: 22px 0 10px; font-size: 20px; }
+      .preview h3 { margin: 18px 0 8px; font-size: 16px; }
+      .preview p { margin: 0 0 12px; }
+
+      .preview code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(10, 11, 9, 0.08);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .preview pre {
+        overflow-x: auto;
+        padding: 14px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #d8d7cf;
+      }
+
+      .preview pre code { padding: 0; background: none; color: inherit; font-size: 11.5px; line-height: 1.8; }
+      .preview ul, .preview ol { padding-left: 20px; }
+
+      .preview blockquote {
+        margin: 14px 0;
+        padding: 8px 14px;
+        border-left: 2px solid #a8d920;
+        background: rgba(201, 255, 47, 0.16);
+      }
+
+      .preview a { color: #4a6a00; text-decoration: underline; }
+
+      .pv-head h1 {
+        margin: 0 0 8px;
+        font-family: var(--display);
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+      }
+
+      .pv-summary { margin: 0 0 10px; color: #45483c; font-size: 13.5px; }
+
+      .pv-meta {
+        color: #6b6e5f;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .preview hr { margin: 20px 0; border: 0; border-top: 1px solid rgba(10, 11, 9, 0.15); }
+
+      .checks { display: grid; margin-top: 14px; gap: 7px; }
+
+      .check {
+        display: flex;
+        align-items: center;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        gap: 10px;
+        font-size: 11.5px;
+      }
+
+      .check .lamp {
+        display: grid;
+        width: 14px;
+        height: 14px;
+        flex: none;
+        place-items: center;
+        border-radius: 4px;
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 500;
+        line-height: 1;
+      }
+
+      .check.ok .lamp { background: var(--acid); }
+      .check.warn .lamp { background: #f0b23a; }
+      .check.bad .lamp { background: var(--ember); }
+      .check.ok .lamp::after { content: '✓'; }
+      .check.warn .lamp::after { content: '!'; }
+      .check.bad .lamp::after { content: '×'; }
+
+      .check span { color: rgba(243, 239, 228, 0.7); }
+      .check .grow { min-width: 0; flex: 1; }
+      .check .tag { flex: none; }
+      .check .tag:hover { border-color: rgba(201, 255, 47, 0.5); color: var(--acid); }
+      .check b { color: var(--paper); font-weight: 500; }
+
+      /* ---------- toast ---------- */
+
+      .toast {
+        position: fixed;
+        z-index: 120;
+        right: 20px;
+        bottom: 20px;
+        display: grid;
+        max-width: 360px;
+        padding: 12px 16px;
+        border: 1px solid var(--line-2);
+        border-radius: 10px;
+        background: var(--ink-3);
+        box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+        font-size: 12px;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 240ms ease, transform 240ms var(--ease);
+        pointer-events: none;
+      }
+
+      .toast.show { opacity: 1; transform: none; }
+      .toast.ok { border-color: rgba(201, 255, 47, 0.4); }
+      .toast.bad { border-color: rgba(255, 91, 58, 0.5); }
+
+      .badge-demo {
+        padding: 3px 8px;
+        border: 1px solid rgba(240, 178, 58, 0.5);
+        border-radius: 100px;
+        color: #f0b23a;
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.14em;
+      }
+
+      [hidden] { display: none !important; }
+
+      @media (max-width: 1080px) {
+        .editor { grid-template-columns: 1fr; }
+        .panel-grid { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 820px) {
+        .shell { grid-template-columns: 1fr; }
+        .side { position: static; height: auto; padding: 16px; }
+        .nav { grid-auto-flow: column; overflow-x: auto; }
+        .nav button { white-space: nowrap; }
+        .side-foot { display: none; }
+        .main { padding: 18px 16px 50px; }
+        .editor-fields { grid-template-columns: 1fr; }
+        .post-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+        .post-row .tag:last-child { display: none; }
+      }
+    </style>
   </head>
   <body>
-    <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+    <section class="auth" id="auth">
+      <div class="auth-card">
+        <div class="auth-mark">l1sec<span>/</span></div>
+        <h1>Kontrol odası</h1>
+        <p>
+          Panel tarayıcıda çalışır ve doğrudan GitHub API'siyle konuşur. Yazılar
+          <code>content/blog/</code> altına commit edilir; her commit siteyi yeniden yayınlar.
+        </p>
+
+        <div class="steps">
+          <div><b>1.</b> GitHub → Settings → Developer settings → Fine-grained tokens</div>
+          <div><b>2.</b> Repository access: yalnızca <b>l1secx.github.io</b></div>
+          <div><b>3.</b> Permissions: Contents <b>Read and write</b> · Actions <b>Read and write</b> · Metadata <b>Read</b></div>
+        </div>
+
+        <form id="auth-form">
+          <div class="field">
+            <label for="token">Kişisel erişim belirteci</label>
+            <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="repo-input">Depo</label>
+            <input id="repo-input" type="text" value="l1secx/l1secx.github.io" spellcheck="false" />
+          </div>
+          <button class="btn btn-primary" type="submit" style="width: 100%">Bağlan</button>
+        </form>
+
+        <div class="error" id="auth-error" hidden></div>
+
+        <p class="hint">
+          Belirteç yalnızca bu tarayıcıda saklanır ve sadece api.github.com'a gönderilir.
+          Ortak kullanılan bir bilgisayarda işin bitince “Unut” ile sil.
+        </p>
+      </div>
+    </section>
+
+    <div class="shell" id="shell" hidden>
+      <aside class="side">
+        <div class="brand">l1sec<em>/</em></div>
+
+        <div class="repo-pill">
+          <span>DEPO</span>
+          <b id="repo-name">—</b>
+          <span id="repo-branch">main</span>
+        </div>
+
+        <nav class="nav" aria-label="Panel bölümleri">
+          <button type="button" data-view="panel" class="is-active">Panel <i>01</i></button>
+          <button type="button" data-view="posts">Yazılar <i>02</i></button>
+          <button type="button" data-view="editor">Editör <i>03</i></button>
+          <button type="button" data-view="settings">Ayarlar <i>04</i></button>
+        </nav>
+
+        <div class="side-foot">
+          <div>OTURUM <b id="user-login">—</b></div>
+          <div>API <b id="rate-limit">—</b></div>
+          <div>SON SYNC <b id="last-sync">—</b></div>
+          <div id="demo-badge" hidden><span class="badge-demo">DEMO</span></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="topbar">
+          <div>
+            <h1 id="view-title">Panel</h1>
+            <div class="sub" id="view-sub">durum, yayın ve son hareketler</div>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" type="button" id="btn-refresh">Yenile</button>
+            <button class="btn btn-primary" type="button" id="btn-deploy">Yayınla</button>
+          </div>
+        </div>
+
+        <section id="view-panel" class="view">
+          <div class="grid stats" id="stats"></div>
+
+          <div class="panel-grid">
+            <div class="card">
+              <div class="panel-head">
+                <h2>Son yayınlar</h2>
+                <a class="tag" id="actions-link" href="#" target="_blank" rel="noreferrer">GitHub Actions ↗</a>
+              </div>
+              <div id="runs"></div>
+            </div>
+
+            <div class="card">
+              <div class="panel-head">
+                <h2>Son commit'ler</h2>
+                <a class="tag" id="commits-link" href="#" target="_blank" rel="noreferrer">Geçmiş ↗</a>
+              </div>
+              <div id="commits"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="panel-head">
+              <h2>Akıllı öneriler</h2>
+              <span class="tag" id="advice-count">—</span>
+            </div>
+            <div id="advice"></div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="panel-head">
+              <h2>Son yazılar</h2>
+              <span class="tag" id="recent-count">—</span>
+            </div>
+            <div id="recent-posts"></div>
+          </div>
+        </section>
+
+        <section id="view-posts" class="view" hidden>
+          <div class="toolbar">
+            <input type="search" id="post-search" placeholder="Başlık veya etiket ara…" />
+            <button class="btn btn-primary" type="button" id="btn-new">Yeni yazı</button>
+          </div>
+          <div id="post-list"></div>
+        </section>
+
+        <section id="view-editor" class="view" hidden>
+          <div class="editor">
+            <div>
+              <div class="editor-fields">
+                <div class="field span-2">
+                  <label for="f-title">Başlık</label>
+                  <input id="f-title" type="text" placeholder="Yazı başlığı" />
+                </div>
+                <div class="field">
+                  <label for="f-slug">Dosya adı (slug)</label>
+                  <input id="f-slug" type="text" spellcheck="false" />
+                </div>
+                <div class="field">
+                  <label for="f-date">Tarih</label>
+                  <input id="f-date" type="date" />
+                </div>
+                <div class="field span-2">
+                  <label for="f-summary">Özet</label>
+                  <textarea id="f-summary" rows="2" placeholder="Liste sayfasında görünen tek cümle"></textarea>
+                </div>
+                <div class="field">
+                  <label for="f-tags">Etiketler (virgülle)</label>
+                  <input id="f-tags" type="text" placeholder="web, ctf" spellcheck="false" />
+                </div>
+                <div class="field">
+                  <label for="f-draft">Durum</label>
+                  <select id="f-draft">
+                    <option value="false">Yayında</option>
+                    <option value="true">Taslak</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <label for="f-body">İçerik (Markdown)</label>
+                  <textarea id="f-body" class="body" spellcheck="false"></textarea>
+                </div>
+              </div>
+
+              <div class="topbar-actions" style="margin-top: 14px">
+                <button class="btn btn-primary" type="button" id="btn-save">Commit'le</button>
+                <button class="btn" type="button" id="btn-preview-link">Sitede gör</button>
+                <button class="btn btn-danger" type="button" id="btn-delete">Sil</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="panel-head">
+                <h2>Önizleme</h2>
+                <span class="tag" id="reading-time">—</span>
+              </div>
+              <div class="preview" id="preview"></div>
+
+              <div class="panel-head" style="margin-top: 18px">
+                <h2>Kontroller</h2>
+                <span class="tag" id="check-score">—</span>
+              </div>
+              <div class="checks" id="checks"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-settings" class="view" hidden>
+          <div class="card" style="max-width: 560px">
+            <div class="panel-head"><h2>Bağlantı</h2></div>
+            <div class="field">
+              <label for="s-repo">Depo (owner/name)</label>
+              <input id="s-repo" type="text" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="s-branch">Dal</label>
+              <input id="s-branch" type="text" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="s-token">Belirteç</label>
+              <input id="s-token" type="password" spellcheck="false" autocomplete="off" />
+            </div>
+            <div class="topbar-actions">
+              <button class="btn btn-primary" type="button" id="btn-save-settings">Kaydet</button>
+              <button class="btn btn-danger" type="button" id="btn-forget">Unut ve çık</button>
+            </div>
+            <p class="hint">
+              Dar yetkili bir fine-grained token kullan: Contents (read/write),
+              Actions (read/write), Metadata (read). Belirteç repoya asla yazılmaz.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      'use strict'
+
+      const API = 'https://api.github.com'
+      const BLOG_DIR = 'content/blog'
+      const STORE_KEY = 'l1sec-admin'
+      const SITE = 'https://keremdemir.me'
+
+      const state = {
+        token: '',
+        owner: '',
+        repo: '',
+        branch: 'main',
+        user: null,
+        posts: [],
+        runs: [],
+        commits: [],
+        workflows: [],
+        repoInfo: null,
+        rate: null,
+        current: null,
+        view: 'panel',
+        demo: new URLSearchParams(location.search).has('demo'),
+        dirty: false,
+      }
+
+      const $ = (sel, root = document) => root.querySelector(sel)
+      const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
+
+      /* ---------- yardımcılar ---------- */
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+      }
+
+      function slugify(value) {
+        const map = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
+        return String(value)
+          .replace(/İ/g, 'i')
+          .replace(/I/g, 'i')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[çğıöşüâîû]/g, (char) => map[char] || char)
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60)
+      }
+
+      function b64encode(text) {
+        const bytes = new TextEncoder().encode(text)
+        let binary = ''
+        for (const byte of bytes) binary += String.fromCharCode(byte)
+        return btoa(binary)
+      }
+
+      function b64decode(encoded) {
+        const binary = atob(String(encoded).replace(/\s/g, ''))
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+        return new TextDecoder().decode(bytes)
+      }
+
+      function formatDate(value) {
+        if (!value) return '—'
+        const date = new Date(value)
+        if (Number.isNaN(date.getTime())) return String(value)
+        return date.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' })
+      }
+
+      function relativeTime(iso) {
+        const then = new Date(iso).getTime()
+        if (Number.isNaN(then)) return ''
+        const minutes = Math.round((Date.now() - then) / 60000)
+        if (minutes < 1) return 'şimdi'
+        if (minutes < 60) return minutes + ' dk önce'
+        const hours = Math.round(minutes / 60)
+        if (hours < 24) return hours + ' sa önce'
+        const days = Math.round(hours / 24)
+        if (days < 30) return days + ' gün önce'
+        return Math.round(days / 30) + ' ay önce'
+      }
+
+      const words = (text) => text.split(/\s+/).filter(Boolean).length
+
+      function toast(message, kind = 'ok') {
+        const el = $('#toast')
+        el.textContent = message
+        el.className = 'toast show ' + kind
+        clearTimeout(toast.timer)
+        toast.timer = setTimeout(() => { el.className = 'toast ' + kind }, 3600)
+      }
+
+      /* ---------- frontmatter ---------- */
+
+      function unquote(value) {
+        const text = String(value).trim()
+        if (text.length >= 2 && ((text[0] === '"' && text.at(-1) === '"') || (text[0] === "'" && text.at(-1) === "'"))) {
+          return text.slice(1, -1)
+        }
+        return text
+      }
+
+      function parseFrontmatter(raw) {
+        const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw)
+        if (!match) return { data: {}, body: raw }
+
+        const data = {}
+        let listKey = null
+
+        for (const line of match[1].split(/\r?\n/)) {
+          if (!line.trim() || line.trimStart().startsWith('#')) continue
+
+          const item = /^\s*-\s+(.*)$/.exec(line)
+          if (item && listKey && Array.isArray(data[listKey])) {
+            const value = unquote(item[1])
+            if (value) data[listKey].push(value)
+            continue
+          }
+
+          const field = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line)
+          if (!field) { listKey = null; continue }
+
+          const [, key, rawValue] = field
+          const value = rawValue.trim()
+          if (!value) { data[key] = []; listKey = key; continue }
+
+          const inline = /^\[(.*)\]$/.exec(value)
+          data[key] = inline
+            ? inline[1].split(',').map((part) => unquote(part)).filter(Boolean)
+            : unquote(value)
+          listKey = null
+        }
+
+        return { data, body: match[2].trimStart() }
+      }
+
+      function yamlValue(value) {
+        const text = String(value).trim()
+        return /[:#\[\]{}]|^\s|\s$/.test(text) ? '"' + text.replace(/"/g, '\\"') + '"' : text
+      }
+
+      function buildMarkdown(post) {
+        const lines = ['---']
+        lines.push('title: ' + yamlValue(post.title))
+        lines.push('date: ' + post.date)
+        if (post.summary.trim()) lines.push('summary: ' + yamlValue(post.summary))
+        const tags = post.tags.map((tag) => tag.trim()).filter(Boolean)
+        lines.push('tags: [' + tags.join(', ') + ']')
+        if (post.draft) lines.push('draft: true')
+        lines.push('---', '')
+        lines.push(post.body.replace(/\s+$/, ''))
+        return lines.join('\n') + '\n'
+      }
+
+      /* ---------- markdown ---------- */
+
+      function safeHref(href) {
+        return /^(https?:\/\/|mailto:|\/|#)/i.test(href) ? href : '#'
+      }
+
+      function inline(text) {
+        let out = escapeHtml(text)
+        out = out.replace(/`([^`]+)`/g, '<code>$1</code>')
+        out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        out = out.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+        out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) =>
+          '<a href="' + safeHref(href) + '" target="_blank" rel="noreferrer">' + label + '</a>')
+        return out
+      }
+
+      function renderMarkdown(source) {
+        const lines = String(source).replace(/\r\n/g, '\n').split('\n')
+        const html = []
+        let inCode = false
+        let codeBuffer = []
+        let listType = null
+
+        const closeList = () => {
+          if (listType) { html.push('</' + listType + '>'); listType = null }
+        }
+
+        for (const line of lines) {
+          const fence = /^```(\w*)\s*$/.exec(line)
+          if (fence) {
+            if (inCode) {
+              html.push('<pre><code>' + escapeHtml(codeBuffer.join('\n')) + '</code></pre>')
+              inCode = false
+              codeBuffer = []
+            } else {
+              closeList()
+              inCode = true
+            }
+            continue
+          }
+
+          if (inCode) { codeBuffer.push(line); continue }
+          if (!line.trim()) { closeList(); continue }
+
+          const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+          if (heading) {
+            closeList()
+            const level = heading[1].length
+            html.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>')
+            continue
+          }
+
+          if (/^(---|\*\*\*|___)\s*$/.test(line)) { closeList(); html.push('<hr />'); continue }
+
+          const quote = /^>\s?(.*)$/.exec(line)
+          if (quote) { closeList(); html.push('<blockquote><p>' + inline(quote[1]) + '</p></blockquote>'); continue }
+
+          const ordered = /^\s*\d+\.\s+(.*)$/.exec(line)
+          const unordered = /^\s*[-*]\s+(.*)$/.exec(line)
+
+          if (ordered || unordered) {
+            const type = ordered ? 'ol' : 'ul'
+            if (listType !== type) { closeList(); html.push('<' + type + '>'); listType = type }
+            html.push('<li>' + inline((ordered || unordered)[1]) + '</li>')
+            continue
+          }
+
+          closeList()
+          html.push('<p>' + inline(line) + '</p>')
+        }
+
+        if (inCode) html.push('<pre><code>' + escapeHtml(codeBuffer.join('\n')) + '</code></pre>')
+        closeList()
+        return html.join('\n')
+      }
+
+      /* ---------- GitHub ---------- */
+
+      async function api(path, options = {}) {
+        const headers = {
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(options.headers || {}),
+        }
+        if (state.token) headers.Authorization = 'Bearer ' + state.token
+
+        const response = await fetch(API + path, { ...options, headers })
+        if (!response.ok) {
+          let message = response.status + ' ' + response.statusText
+          try {
+            const data = await response.json()
+            if (data.message) message = data.message + ' (' + response.status + ')'
+          } catch (error) { /* json değil */ }
+          throw new Error(message)
+        }
+        if (response.status === 204) return null
+        return response.json()
+      }
+
+      const repoPath = () => '/repos/' + state.owner + '/' + state.repo
+
+      /* ---------- demo ---------- */
+
+      function demoData() {
+        state.owner = 'l1secx'
+        state.repo = 'l1secx.github.io'
+        state.branch = 'main'
+        state.user = { login: 'l1secx' }
+        state.rate = { remaining: 4872, limit: 5000 }
+        state.repoInfo = { stargazers_count: 12, size: 842 }
+        state.posts = [
+          {
+            path: 'content/blog/arastirma-gunlugu-basliyor.md',
+            sha: 'demo1',
+            title: 'Araştırma günlüğü başlıyor',
+            date: '2026-11-28',
+            summary: 'Site artık yönetim panelinden yazı ekleyebiliyor. Bu ilk yazı panelin nasıl çalıştığını gösteriyor.',
+            tags: ['meta', 'site'],
+            draft: false,
+            body: '## Neden bu yapı\n\nSunucu yok, veritabanı yok.\n\n- **Git**: her yazı bir commit\n- **Pages**: dağıtım\n\n```bash\n$ npm run build\n```\n',
+            words: 320,
+          },
+          {
+            path: 'content/blog/test.md',
+            sha: 'demo2',
+            title: 'Test',
+            date: '2026-11-28',
+            summary: 'Test 1 and 2 and 3.',
+            tags: [],
+            draft: true,
+            body: 'Bu bir taslak. Yayına almadan önce düzenle.\n',
+            words: 3,
+          },
+        ]
+        state.runs = [
+          { id: 47314077754, name: 'Deploy to GitHub Pages', status: 'completed', conclusion: 'success', created_at: new Date().toISOString(), html_url: '#' },
+          { id: 47313702625, name: 'Deploy to GitHub Pages', status: 'completed', conclusion: 'success', created_at: new Date(Date.now() - 86400000).toISOString(), html_url: '#' },
+        ]
+        state.commits = [
+          { sha: 'fdb08b6abcdef', commit: { message: 'Sahne geçişindeki siyah boşluğu kısalt', author: { date: new Date(Date.now() - 3600000).toISOString() } }, html_url: '#' },
+          { sha: 'aeb50ae123456', commit: { message: 'Sayfayı filme çevir', author: { date: new Date(Date.now() - 7200000).toISOString() } }, html_url: '#' },
+        ]
+        state.workflows = [{ id: 'deploy.yml', name: 'Deploy to GitHub Pages' }]
+      }
+
+      /* ---------- kimlik ---------- */
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY) || sessionStorage.getItem(STORE_KEY)
+          if (!raw) return
+          const saved = JSON.parse(raw)
+          state.token = saved.token || ''
+          const [owner, repo] = String(saved.repo || 'l1secx/l1secx.github.io').split('/')
+          state.owner = owner
+          state.repo = repo
+          state.branch = saved.branch || 'main'
+        } catch (error) { /* bozuk kayıt */ }
+      }
+
+      function persist() {
+        const payload = JSON.stringify({
+          token: state.token,
+          repo: state.owner + '/' + state.repo,
+          branch: state.branch,
+        })
+        try {
+          localStorage.setItem(STORE_KEY, payload)
+          sessionStorage.removeItem(STORE_KEY)
+        } catch (error) {
+          sessionStorage.setItem(STORE_KEY, payload)
+        }
+      }
+
+      function forget() {
+        localStorage.removeItem(STORE_KEY)
+        sessionStorage.removeItem(STORE_KEY)
+        state.token = ''
+        state.user = null
+        $('#shell').hidden = true
+        $('#auth').hidden = false
+        $('#auth-error').hidden = true
+      }
+
+      async function connect() {
+        const token = $('#token').value.trim()
+        const repoInput = $('#repo-input').value.trim()
+        const errorBox = $('#auth-error')
+
+        if (!token) { errorBox.textContent = 'Belirteç gerekli.'; errorBox.hidden = false; return }
+        if (!/^[\w.-]+\/[\w.-]+$/.test(repoInput)) {
+          errorBox.textContent = 'Depo "sahip/ad" biçiminde olmalı.'
+          errorBox.hidden = false
+          return
+        }
+
+        const [owner, repo] = repoInput.split('/')
+        state.token = token
+        state.owner = owner
+        state.repo = repo
+        errorBox.hidden = true
+
+        try {
+          state.user = await api('/user')
+          state.repoInfo = await api(repoPath())
+          state.branch = state.repoInfo.default_branch || 'main'
+          persist()
+          boot()
+        } catch (error) {
+          state.token = ''
+          errorBox.textContent = 'Bağlanamadı: ' + error.message
+          errorBox.hidden = false
+        }
+      }
+
+      /* ---------- yükleme ---------- */
+
+      async function loadPosts() {
+        const entries = await api(repoPath() + '/contents/' + BLOG_DIR + '?ref=' + encodeURIComponent(state.branch))
+        const files = (Array.isArray(entries) ? entries : []).filter((entry) => entry.type === 'file' && entry.name.endsWith('.md'))
+
+        state.posts = await Promise.all(files.map(async (file) => {
+          const data = await api(repoPath() + '/contents/' + file.path + '?ref=' + encodeURIComponent(state.branch))
+          const raw = b64decode(data.content)
+          const { data: front, body } = parseFrontmatter(raw)
+          return {
+            path: file.path,
+            sha: data.sha,
+            title: front.title || file.name.replace(/\.md$/, ''),
+            date: front.date || '',
+            summary: front.summary || '',
+            tags: Array.isArray(front.tags) ? front.tags : front.tags ? [front.tags] : [],
+            draft: String(front.draft || '').toLowerCase() === 'true',
+            body,
+            words: words(body),
+          }
+        }))
+
+        state.posts.sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      }
+
+      async function loadRuns() {
+        const data = await api(repoPath() + '/actions/runs?per_page=6&branch=' + encodeURIComponent(state.branch))
+        state.runs = data.workflow_runs || []
+      }
+
+      async function loadCommits() {
+        const data = await api(repoPath() + '/commits?per_page=6&sha=' + encodeURIComponent(state.branch))
+        state.commits = Array.isArray(data) ? data : []
+      }
+
+      async function loadWorkflows() {
+        const data = await api(repoPath() + '/actions/workflows')
+        state.workflows = data.workflows || []
+      }
+
+      async function loadRate() {
+        try {
+          const data = await api('/rate_limit')
+          state.rate = { remaining: data.rate.remaining, limit: data.rate.limit }
+        } catch (error) { /* sessiz */ }
+      }
+
+      const clock = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+
+      async function refresh({ quiet = false } = {}) {
+        if (state.demo) {
+          demoData()
+          renderAll()
+          $('#last-sync').textContent = clock()
+          return
+        }
+
+        const previous = state.runs[0]
+        try {
+          $('#last-sync').textContent = 'senkronize…'
+          await Promise.all([loadPosts(), loadRuns(), loadCommits(), loadWorkflows(), loadRate()])
+          renderAll()
+          $('#last-sync').textContent = clock()
+
+          const current = state.runs[0]
+          if (previous && current && current.id === previous.id && previous.status !== 'completed' && current.status === 'completed') {
+            const ok = current.conclusion === 'success'
+            toast(ok ? 'Yayın tamamlandı, site güncel.' : 'Yayın başarısız: ' + (current.conclusion || 'bilinmiyor'), ok ? 'ok' : 'bad')
+          }
+
+          if (!quiet) toast('Senkronize edildi.')
+        } catch (error) {
+          $('#last-sync').textContent = '—'
+          toast('Yenilenemedi: ' + error.message, 'bad')
+        }
+      }
+
+      let poller = null
+
+      function startPolling() {
+        if (poller || state.demo) return
+        poller = setInterval(() => {
+          if (document.hidden) return
+          if (state.view === 'settings') return
+          if (state.view === 'editor' && state.dirty) return
+          refresh({ quiet: true })
+        }, 20000)
+      }
+
+      /* ---------- görünümler ---------- */
+
+      const VIEW_META = {
+        panel: ['Panel', 'durum, yayın ve son hareketler'],
+        posts: ['Yazılar', 'content/blog klasörü'],
+        editor: ['Editör', 'markdown + ön bilgi'],
+        settings: ['Ayarlar', 'bağlantı ve belirteç'],
+      }
+
+      function setView(view) {
+        state.view = view
+        $$('.view').forEach((section) => { section.hidden = section.id !== 'view-' + view })
+        $$('.nav button').forEach((button) => button.classList.toggle('is-active', button.dataset.view === view))
+        const meta = VIEW_META[view] || VIEW_META.panel
+        $('#view-title').textContent = meta[0]
+        $('#view-sub').textContent = meta[1]
+        $('#btn-deploy').hidden = view === 'editor'
+      }
+
+      function renderAll() {
+        renderChrome()
+        renderPanel()
+        renderPosts()
+        if (state.current && !state.dirty) fillEditor()
+        setView(state.view)
+      }
+
+      function renderChrome() {
+        $('#repo-name').textContent = state.owner + '/' + state.repo
+        $('#repo-branch').textContent = state.branch
+        $('#user-login').textContent = state.user ? state.user.login : '—'
+        $('#rate-limit').textContent = state.rate ? state.rate.remaining + '/' + state.rate.limit : '—'
+        $('#demo-badge').hidden = !state.demo
+        $('#actions-link').href = 'https://github.com/' + state.owner + '/' + state.repo + '/actions'
+        $('#commits-link').href = 'https://github.com/' + state.owner + '/' + state.repo + '/commits/' + state.branch
+        $('#s-repo').value = state.owner + '/' + state.repo
+        $('#s-branch').value = state.branch
+      }
+
+      function statCard(label, value, note, lang) {
+        return '<div class="card"><div class="stat-label"' + (lang ? ' lang="' + lang + '"' : '') + '>' + escapeHtml(label) + '</div>' +
+          '<div class="stat-value">' + escapeHtml(String(value)) + '</div>' +
+          '<div class="stat-note">' + escapeHtml(note) + '</div></div>'
+      }
+
+      function renderPanel() {
+        const published = state.posts.filter((post) => !post.draft).length
+        const drafts = state.posts.length - published
+        const lastRun = state.runs[0]
+        const runLabel = !lastRun ? 'YOK' : lastRun.status === 'completed'
+          ? (lastRun.conclusion === 'success' ? 'BAŞARILI' : 'HATA')
+          : 'SÜRÜYOR'
+
+        $('#stats').innerHTML = [
+          statCard('Yazılar', state.posts.length, published + ' yayında · ' + drafts + ' taslak'),
+          statCard('Son yayın', runLabel, lastRun ? relativeTime(lastRun.created_at) : 'henüz çalışma yok'),
+          statCard('Repo', state.repoInfo ? state.repoInfo.size + ' KB' : '—', state.repoInfo ? state.repoInfo.stargazers_count + ' yıldız' : ''),
+          statCard('Son commit', state.commits.length ? state.commits[0].sha.slice(0, 7) : '—', state.commits.length ? state.commits[0].commit.message.split('\n')[0].slice(0, 34) : 'commit yok', 'en'),
+        ].join('')
+
+        $('#runs').innerHTML = state.runs.length
+          ? state.runs.map((run) => {
+            const dot = run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail'
+            const label = run.status !== 'completed' ? 'çalışıyor' : run.conclusion === 'success' ? 'başarılı' : (run.conclusion || 'bilinmiyor')
+            return '<div class="row-item"><span class="dot ' + dot + '"></span>' +
+              '<div class="grow"><div class="title"><a href="' + run.html_url + '" target="_blank" rel="noreferrer">' + escapeHtml(run.name || 'workflow') + '</a></div>' +
+              '<div class="meta">#' + run.id + ' · ' + escapeHtml(label) + ' · ' + relativeTime(run.created_at) + '</div></div></div>'
+          }).join('')
+          : '<p class="hint">Henüz çalışma yok.</p>'
+
+        $('#commits').innerHTML = state.commits.length
+          ? state.commits.map((commit) => {
+            const message = commit.commit.message.split('\n')[0]
+            return '<div class="row-item"><span class="dot ok"></span>' +
+              '<div class="grow"><div class="title"><a href="' + commit.html_url + '" target="_blank" rel="noreferrer">' + escapeHtml(message) + '</a></div>' +
+              '<div class="meta">' + escapeHtml(commit.sha.slice(0, 7)) + ' · ' + relativeTime(commit.commit.author.date) + '</div></div></div>'
+          }).join('')
+          : '<p class="hint">Commit bulunamadı.</p>'
+
+        renderAdvice()
+        renderRecent()
+      }
+
+      function renderRecent() {
+        const rows = state.posts.slice(0, 5)
+        $('#recent-count').textContent = state.posts.length + ' yazı'
+        $('#recent-posts').innerHTML = rows.length
+          ? rows.map((post) =>
+            '<button class="row-item" type="button" data-open="' + escapeHtml(post.path) + '" style="width: 100%; text-align: left">' +
+            '<span class="dot ' + (post.draft ? '' : 'ok') + '"></span>' +
+            '<span class="grow"><span class="title" style="display: block">' + escapeHtml(post.title) + '</span>' +
+            '<span class="meta">' + formatDate(post.date) + ' · ' + post.words + ' kelime</span></span>' +
+            '<span class="tag ' + (post.draft ? 'warn' : 'acid') + '">' + (post.draft ? 'taslak' : 'yayında') + '</span></button>'
+          ).join('')
+          : '<p class="hint">Henüz yazı yok.</p>'
+      }
+
+      /* ---------- öneriler ---------- */
+
+      function similarity(a, b) {
+        const tokens = (value) => new Set(slugify(value).split('-').filter(Boolean))
+        const left = tokens(a)
+        const right = tokens(b)
+        if (!left.size || !right.size) return 0
+        let shared = 0
+        left.forEach((token) => { if (right.has(token)) shared += 1 })
+        return shared / Math.max(left.size, right.size)
+      }
+
+      function collectAdvice() {
+        const advice = []
+        const published = state.posts.filter((post) => !post.draft)
+
+        if (!state.posts.length) advice.push(['warn', 'İçerik yok', 'İlk yazıyı ekleyerek başla.', null])
+        if (!published.length && state.posts.length) advice.push(['bad', 'Yayında yazı yok', 'Blog listesi boş görünüyor.', state.posts[0].path])
+        if (published.length && published.length < 3) advice.push(['warn', 'Az yazı', 'Yayında ' + published.length + ' yazı var; arşiv ince duruyor.', '__new'])
+
+        const draft = state.posts.filter((post) => post.draft)
+        if (draft.length) {
+          advice.push(['warn', draft.length + ' taslak bekliyor', draft.map((post) => post.title).join(', '), draft[0].path])
+        }
+
+        const noTags = published.filter((post) => post.tags.length === 0)
+        if (noTags.length) advice.push(['warn', 'Etiketsiz yazı', noTags.map((post) => post.title).join(', '), noTags[0].path])
+
+        const shortSummary = published.filter((post) => !post.summary || post.summary.length < 80)
+        if (shortSummary.length) advice.push(['warn', 'Eksik özet', shortSummary.map((post) => post.title).join(', '), shortSummary[0].path])
+
+        const thin = published.filter((post) => post.words < 150)
+        if (thin.length) advice.push(['warn', 'Çok kısa yazı', thin.map((post) => post.title + ' (' + post.words + ' kelime)').join(', '), thin[0].path])
+
+        for (let i = 0; i < state.posts.length; i++) {
+          for (let j = i + 1; j < state.posts.length; j++) {
+            if (similarity(state.posts[i].title, state.posts[j].title) > 0.6) {
+              advice.push(['warn', 'Benzer başlık', state.posts[i].title + ' ↔ ' + state.posts[j].title, state.posts[j].path])
+            }
+          }
+        }
+
+        const lastRun = state.runs[0]
+        if (lastRun && lastRun.status === 'completed' && lastRun.conclusion !== 'success') {
+          advice.push(['bad', 'Son yayın başarısız', 'Actions sekmesinden logu incele.', null])
+        }
+
+        if (lastRun && lastRun.status !== 'completed') {
+          advice.push(['warn', 'Yayın sürüyor', 'Panel bitince kendini güncelleyecek.', null])
+        }
+
+        return advice
+      }
+
+      function renderAdvice() {
+        const advice = collectAdvice()
+        $('#advice-count').textContent = advice.length + ' not'
+        $('#advice-count').className = 'tag ' + (advice.some(([level]) => level === 'bad') ? 'bad' : advice.length ? 'warn' : 'acid')
+
+        $('#advice').innerHTML = advice.length
+          ? advice.map(([level, title, detail, path]) =>
+            '<div class="check ' + level + '"><span class="lamp"></span><div class="grow"><b>' + escapeHtml(title) + '</b> <span>' + escapeHtml(detail) + '</span></div>' +
+            (path === '__new'
+              ? '<button class="tag" type="button" data-new="1">yaz ↗</button>'
+              : path ? '<button class="tag" type="button" data-open="' + escapeHtml(path) + '">düzelt ↗</button>' : '') +
+            '</div>'
+          ).join('')
+          : '<div class="check ok"><span class="lamp"></span><div class="grow"><b>Her şey yolunda</b> <span>Yazılar, etiketler ve son yayın sağlıklı görünüyor.</span></div></div>'
+      }
+
+      /* ---------- yazı listesi ---------- */
+
+      function renderPosts() {
+        const query = ($('#post-search').value || '').toLowerCase().trim()
+        const posts = state.posts.filter((post) => !query || (post.title + ' ' + post.tags.join(' ')).toLowerCase().includes(query))
+
+        $('#post-list').innerHTML = posts.length
+          ? posts.map((post, index) =>
+            '<button class="post-row" type="button" data-path="' + escapeHtml(post.path) + '">' +
+            '<span class="num">' + String(index + 1).padStart(2, '0') + '</span>' +
+            '<span><h3>' + escapeHtml(post.title) + '</h3>' +
+            '<span class="meta">' + formatDate(post.date) + ' · ' + post.words + ' kelime · ' + (post.tags.length ? escapeHtml(post.tags.join(' · ')) : 'etiketsiz') + '</span></span>' +
+            '<span class="tag ' + (post.draft ? 'warn' : 'acid') + '">' + (post.draft ? 'taslak' : 'yayında') + '</span>' +
+            '<span class="tag">düzenle ↗</span>' +
+            '</button>'
+          ).join('')
+          : '<p class="hint">Eşleşen yazı yok. “Yeni yazı” ile başla.</p>'
+      }
+
+      /* ---------- editör ---------- */
+
+      function blankPost() {
+        return {
+          path: '',
+          sha: null,
+          title: '',
+          date: new Date().toISOString().slice(0, 10),
+          summary: '',
+          tags: [],
+          draft: true,
+          body: '',
+          words: 0,
+        }
+      }
+
+      function openEditor(path) {
+        if (!path) {
+          state.current = blankPost()
+          state.dirty = false
+          fillEditor()
+          setView('editor')
+          $('#f-title').focus()
+          return
+        }
+        const post = state.posts.find((item) => item.path === path)
+        if (!post) return
+        state.current = { ...post, tags: [...post.tags] }
+        state.dirty = false
+        fillEditor()
+        setView('editor')
+      }
+
+      function fillEditor() {
+        const post = state.current
+        if (!post) return
+        $('#f-title').value = post.title
+        $('#f-slug').value = post.path ? post.path.replace(/^.*\//, '').replace(/\.md$/, '') : ''
+        $('#f-date').value = post.date || new Date().toISOString().slice(0, 10)
+        $('#f-summary').value = post.summary
+        $('#f-tags').value = post.tags.join(', ')
+        $('#f-draft').value = post.draft ? 'true' : 'false'
+        $('#f-body').value = post.body
+        $('#btn-delete').disabled = !post.sha
+        renderEditor()
+      }
+
+      function readEditor() {
+        const post = state.current
+        if (!post) return
+        post.title = $('#f-title').value
+        post.summary = $('#f-summary').value
+        post.date = $('#f-date').value || new Date().toISOString().slice(0, 10)
+        post.tags = $('#f-tags').value.split(',').map((tag) => tag.trim()).filter(Boolean)
+        post.draft = $('#f-draft').value === 'true'
+        post.body = $('#f-body').value
+        post.words = words(post.body)
+
+        if (!$('#f-slug').value && post.title) $('#f-slug').value = slugify(post.title)
+        const slug = slugify($('#f-slug').value || post.title) || 'yazi'
+        post.path = BLOG_DIR + '/' + slug + '.md'
+      }
+
+      function renderEditor() {
+        const post = state.current
+        if (!post) return
+        readEditor()
+
+        const head = '<div class="pv-head"><h1>' + escapeHtml(post.title || 'Başlıksız') + '</h1>' +
+          (post.summary ? '<p class="pv-summary">' + escapeHtml(post.summary) + '</p>' : '') +
+          '<div class="pv-meta">' + formatDate(post.date) +
+          (post.tags.length ? ' · ' + escapeHtml(post.tags.join(' · ')) : '') +
+          ' · ' + (post.draft ? 'taslak' : 'yayında') + '</div></div><hr />'
+        $('#preview').innerHTML = head + renderMarkdown(post.body || 'Henüz içerik yok.')
+
+        const minutes = Math.max(1, Math.round(post.words / 200))
+        $('#reading-time').textContent = post.words + ' kelime · ' + minutes + ' dk'
+
+        const checks = []
+        const titleLength = post.title.trim().length
+        checks.push([titleLength >= 20 && titleLength <= 70 ? 'ok' : 'warn', 'Başlık', titleLength + ' karakter (25–65 önerilir)'])
+
+        const summaryLength = post.summary.trim().length
+        checks.push([summaryLength >= 80 && summaryLength <= 180 ? 'ok' : 'warn', 'Özet', summaryLength + ' karakter (80–180 önerilir)'])
+
+        checks.push([post.tags.length ? 'ok' : 'warn', 'Etiket', post.tags.length ? post.tags.join(' · ') : 'en az bir etiket ekle'])
+        checks.push([post.words >= 250 ? 'ok' : 'warn', 'Uzunluk', post.words + ' kelime (250+ önerilir)'])
+
+        const fences = (post.body.match(/```/g) || []).length
+        const blocks = Math.floor(fences / 2)
+        checks.push([fences % 2 === 0 ? 'ok' : 'bad', 'Kod blokları', fences % 2 === 0 ? (blocks ? blocks + ' blok' : 'yok') : 'kapanmamış blok var'])
+
+        const startsWithHeading = /^\s*#\s/.test(post.body)
+        checks.push([startsWithHeading ? 'warn' : 'ok', 'Başlık kullanımı', startsWithHeading ? 'içerik # ile başlıyor; H1 başlık alanından geliyor' : 'içerik H1 ile çakışmıyor'])
+
+        const duplicate = state.posts.find((item) => item.path !== post.path && item.title && similarity(item.title, post.title) > 0.6)
+        checks.push([duplicate ? 'warn' : 'ok', 'Özgünlük', duplicate ? 'benzer: ' + duplicate.title : 'benzer başlık yok'])
+
+        const clash = state.posts.find((item) => item.path === post.path && item.sha !== post.sha)
+        checks.push([clash ? 'bad' : 'ok', 'Dosya adı', clash ? 'bu slug kullanılıyor: ' + clash.title : post.path.replace(BLOG_DIR + '/', '')])
+
+        const passed = checks.filter(([level]) => level === 'ok').length
+        $('#check-score').textContent = passed + '/' + checks.length
+        $('#check-score').className = 'tag ' + (passed === checks.length ? 'acid' : passed >= checks.length - 2 ? 'warn' : 'bad')
+
+        $('#checks').innerHTML = checks.map(([level, label, detail]) =>
+          '<div class="check ' + level + '"><span class="lamp"></span><div><b>' + escapeHtml(label) + '</b> <span>' + escapeHtml(detail) + '</span></div></div>'
+        ).join('')
+
+        $('#btn-delete').disabled = !post.sha
+      }
+
+      async function savePost() {
+        const post = state.current
+        if (!post) return
+        readEditor()
+
+        if (!post.title.trim()) { toast('Başlık gerekli.', 'bad'); return }
+        if (!post.body.trim()) { toast('İçerik gerekli.', 'bad'); return }
+
+        const clash = state.posts.find((item) => item.path === post.path && item.sha !== post.sha)
+        if (clash) { toast('Bu dosya adı zaten var: ' + clash.title, 'bad'); return }
+
+        const markdown = buildMarkdown(post)
+        const message = (post.sha ? 'Yazıyı güncelle: ' : 'Yeni yazı: ') + post.title.trim()
+
+        try {
+          $('#btn-save').disabled = true
+          const body = { message, content: b64encode(markdown), branch: state.branch }
+          if (post.sha) body.sha = post.sha
+
+          const result = await api(repoPath() + '/contents/' + post.path, {
+            method: 'PUT',
+            body: JSON.stringify(body),
+          })
+
+          state.dirty = false
+          toast('Commit’lendi. Yayın birazdan güncellenecek.')
+          await refresh({ quiet: true })
+          openEditor(result.content.path)
+        } catch (error) {
+          toast('Kaydedilemedi: ' + error.message, 'bad')
+        } finally {
+          $('#btn-save').disabled = false
+        }
+      }
+
+      async function deletePost() {
+        const post = state.current
+        if (!post || !post.sha) return
+        if (!confirm('“' + post.title + '” silinsin mi? Bu bir commit oluşturur.')) return
+
+        try {
+          await api(repoPath() + '/contents/' + post.path, {
+            method: 'DELETE',
+            body: JSON.stringify({
+              message: 'Yazıyı sil: ' + post.title.trim(),
+              sha: post.sha,
+              branch: state.branch,
+            }),
+          })
+          toast('Silindi.')
+          state.current = null
+          await refresh({ quiet: true })
+          setView('posts')
+        } catch (error) {
+          toast('Silinemedi: ' + error.message, 'bad')
+        }
+      }
+
+      /* ---------- yayın ---------- */
+
+      async function triggerDeploy() {
+        if (state.demo) { toast('Demo modunda yayın tetiklenemez.', 'bad'); return }
+        try {
+          $('#btn-deploy').disabled = true
+          const workflow = state.workflows.find((item) => String(item.path || '').startsWith('.github/workflows/')) || state.workflows[0]
+          if (!workflow) throw new Error('Workflow bulunamadı')
+          await api(repoPath() + '/actions/workflows/' + workflow.id + '/dispatches', {
+            method: 'POST',
+            body: JSON.stringify({ ref: state.branch }),
+          })
+          toast('Yayın tetiklendi. Actions’ta izleyebilirsin.')
+          setTimeout(() => refresh({ quiet: true }), 4000)
+        } catch (error) {
+          toast('Tetiklenemedi: ' + error.message, 'bad')
+        } finally {
+          $('#btn-deploy').disabled = false
+        }
+      }
+
+      /* ---------- olaylar ---------- */
+
+      function boot() {
+        $('#auth').hidden = true
+        $('#shell').hidden = false
+        renderAll()
+        refresh({ quiet: true })
+        startPolling()
+      }
+
+      function bind() {
+        $('#auth-form').addEventListener('submit', (event) => {
+          event.preventDefault()
+          connect()
+        })
+
+        $$('.nav button').forEach((button) => {
+          button.addEventListener('click', () => {
+            if (button.dataset.view === 'editor' && !state.current) openEditor(null)
+            setView(button.dataset.view)
+          })
+        })
+
+        $('#btn-refresh').addEventListener('click', () => refresh())
+        $('#btn-deploy').addEventListener('click', triggerDeploy)
+        $('#btn-new').addEventListener('click', () => openEditor(null))
+        $('#post-search').addEventListener('input', renderPosts)
+
+        $('#post-list').addEventListener('click', (event) => {
+          const row = event.target.closest('[data-path]')
+          if (row) openEditor(row.dataset.path)
+        })
+
+        $('#recent-posts').addEventListener('click', (event) => {
+          const row = event.target.closest('[data-open]')
+          if (row) openEditor(row.dataset.open)
+        })
+
+        $('#advice').addEventListener('click', (event) => {
+          if (event.target.closest('[data-new]')) { openEditor(null); return }
+          const row = event.target.closest('[data-open]')
+          if (row) openEditor(row.dataset.open)
+        })
+
+        ;['#f-title', '#f-slug', '#f-date', '#f-summary', '#f-tags', '#f-draft', '#f-body'].forEach((selector) => {
+          const input = $(selector)
+          input.addEventListener('input', () => { state.dirty = true; renderEditor() })
+          input.addEventListener('change', () => { state.dirty = true; renderEditor() })
+        })
+
+        $('#f-title').addEventListener('blur', () => {
+          if (!$('#f-slug').value) $('#f-slug').value = slugify($('#f-title').value)
+        })
+
+        $('#btn-save').addEventListener('click', savePost)
+        $('#btn-delete').addEventListener('click', deletePost)
+
+        $('#btn-preview-link').addEventListener('click', () => {
+          const slug = state.current && state.current.path ? state.current.path.replace(/^.*\//, '').replace(/\.md$/, '') : ''
+          window.open(SITE + '/blog/' + slug, '_blank', 'noreferrer')
+        })
+
+        $('#btn-save-settings').addEventListener('click', () => {
+          const [owner, repo] = $('#s-repo').value.split('/')
+          state.owner = owner || state.owner
+          state.repo = repo || state.repo
+          state.branch = $('#s-branch').value.trim() || 'main'
+          if ($('#s-token').value.trim()) state.token = $('#s-token').value.trim()
+          persist()
+          toast('Ayarlar kaydedildi.')
+          refresh()
+        })
+
+        $('#btn-forget').addEventListener('click', forget)
+
+        window.addEventListener('beforeunload', (event) => {
+          if (state.dirty) { event.preventDefault(); event.returnValue = '' }
+        })
+
+        document.addEventListener('keydown', (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === 's') {
+            event.preventDefault()
+            if (state.view === 'editor') savePost()
+          }
+        })
+      }
+
+      /* ---------- başlangıç ---------- */
+
+      loadSettings()
+      bind()
+
+      if (state.demo) {
+        demoData()
+        $('#auth').hidden = true
+        $('#shell').hidden = false
+        renderAll()
+        $('#last-sync').textContent = clock()
+      } else if (state.token) {
+        $('#token').value = state.token
+        $('#repo-input').value = state.owner + '/' + state.repo
+        api('/user')
+          .then((user) => { state.user = user; return api(repoPath()) })
+          .then((info) => { state.repoInfo = info; state.branch = info.default_branch || state.branch; boot() })
+          .catch(() => {
+            $('#auth-error').textContent = 'Kayıtlı belirteç geçersiz; yeniden bağlan.'
+            $('#auth-error').hidden = false
+          })
+      } else {
+        $('#repo-input').value = 'l1secx/l1secx.github.io'
+      }
+    </script>
   </body>
 </html>
