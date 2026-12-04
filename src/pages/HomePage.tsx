@@ -98,7 +98,10 @@ function ProjectCard({ project }: { project: Project }) {
   const content = (
     <>
       <div className="project-topline">
-        <span>{project.index}</span>
+        <span>
+          {project.index}
+          {project.featured && <em className="project-flag">öne çıkan</em>}
+        </span>
         <span>{project.type}</span>
       </div>
       <div className="project-symbol" aria-hidden="true">
@@ -259,17 +262,28 @@ export default function HomePage() {
               </p>
             </Reveal>
             <Reveal delay={140}>
-              <div className="about-columns">
-                <p>
-                  Öğrenme yöntemim basit: varsayımları test etmek, küçük araçlar yapmak ve teori
-                  gerçekle çarpıştığında ne olduğunu izlemek. Odağım web güvenliği, red team ve
-                  Linux iç mimarisi.
-                </p>
-                <p>
-                  Python ana dilim; TypeScript, JavaScript ve QML ile üretmeye devam ediyorum.
-                  Son dönemde yapay zekâ ile güvenliğin kesişimindeki yeni saldırı yüzeylerini
-                  inceliyorum.
-                </p>
+              <div className="about-lower">
+                <aside className="about-dossier" aria-label="Künye">
+                  <div className="dossier-row"><span>Konum</span><i />İstanbul, TR</div>
+                  <div className="dossier-row"><span>Çalışma</span><i />Bağımsız</div>
+                  <div className="dossier-row"><span>Ana dil</span><i />Python</div>
+                  <div className="dossier-row"><span>Üretim</span><i />TypeScript · QML</div>
+                  <div className="dossier-row"><span>Ortam</span><i />NixOS · Docker</div>
+                  <div className="dossier-row"><span>Odak</span><i />Web · Red team · AI</div>
+                </aside>
+
+                <div className="about-columns">
+                  <p>
+                    Öğrenme yöntemim basit: varsayımları test etmek, küçük araçlar yapmak ve teori
+                    gerçekle çarpıştığında ne olduğunu izlemek. Odağım web güvenliği, red team ve
+                    Linux iç mimarisi.
+                  </p>
+                  <p>
+                    Python ana dilim; TypeScript, JavaScript ve QML ile üretmeye devam ediyorum.
+                    Son dönemde yapay zekâ ile güvenliğin kesişimindeki yeni saldırı yüzeylerini
+                    inceliyorum.
+                  </p>
+                </div>
               </div>
             </Reveal>
           </div>
