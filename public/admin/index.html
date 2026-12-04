@@ -190,9 +190,31 @@
 
       .btn:disabled { opacity: 0.45; transform: none; cursor: default; }
 
+      .pw { position: relative; }
+
+.pw button {
+        position: absolute;
+        top: 50%;
+        right: 6px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        transform: translateY(-50%);
+      }
+
+      .pw button:hover { color: var(--paper); background: rgba(243, 239, 228, 0.06); }
+      .pw input { padding-right: 68px; }
+
+      .steps a { color: var(--acid); text-decoration: none; border-bottom: 1px solid rgba(201, 255, 47, 0.35); }
+      .steps a:hover { border-bottom-color: var(--acid); }
+
       .hint {
         margin-top: 14px;
-        color: rgba(243, 239, 228, 0.56);
+        color: rgba(243, 239, 228, 0.58);
         font-family: var(--mono);
         font-size: 9.5px;
         line-height: 1.7;
@@ -677,14 +699,20 @@
 
         <div class="steps">
           <div><b>1.</b> GitHub → Settings → Developer settings → Fine-grained tokens</div>
-          <div><b>2.</b> Repository access: yalnızca <b>l1secx.github.io</b></div>
+          <div><b>2.</b> Repository access: yalnızca <b>l1secx/l1secx.github.io</b></div>
           <div><b>3.</b> Permissions: Contents <b>Read and write</b> · Actions <b>Read and write</b> · Metadata <b>Read</b></div>
+          <div style="margin-top: 4px">
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">yeni belirteç oluştur ↗</a>
+          </div>
         </div>
 
         <form id="auth-form">
           <div class="field">
             <label for="token">Kişisel erişim belirteci</label>
-            <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />
+            <div class="pw">
+              <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />
+              <button type="button" id="btn-reveal" aria-label="Belirteci göster">göster</button>
+            </div>
           </div>
           <div class="field">
             <label for="repo-input">Depo</label>
@@ -1728,6 +1756,17 @@
       }
 
       function bind() {
+        const tokenInput = $('#token')
+        const submit = $('#auth-form button[type="submit"]')
+        submit.disabled = !tokenInput.value.trim()
+        tokenInput.addEventListener('input', () => { submit.disabled = !tokenInput.value.trim() })
+
+        $('#btn-reveal').addEventListener('click', () => {
+          const revealed = tokenInput.type === 'text'
+          tokenInput.type = revealed ? 'password' : 'text'
+          $('#btn-reveal').textContent = revealed ? 'göster' : 'gizle'
+        })
+
         $('#auth-form').addEventListener('submit', (event) => {
           event.preventDefault()
           connect()
