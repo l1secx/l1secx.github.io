@@ -27,4 +27,5 @@ collections:
       - { label: Tarih, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
       - { label: Özet, name: summary, widget: text, required: false, hint: Liste sayfasında başlığın altında görünür. }
       - { label: Etiketler, name: tags, widget: list, required: false }
+      - { label: Taslak, name: draft, widget: boolean, required: false, default: false, hint: Açıkken yazı sitede görünmez. }
       - { label: İçerik, name: body, widget: markdown }

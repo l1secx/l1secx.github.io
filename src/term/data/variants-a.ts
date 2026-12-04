@@ -3,8 +3,8 @@ import { v, type Variant } from '../variant.ts'
 /** Curated flag/argument variants: file operations, text tools, network, security. */
 export const VARIANTS_A: Variant[] = [
   // ---- file & text ----
-  v('ls', ['-la'], 'ayrıntılı liste', ['drwxr-xr-x  l1sec research  web-security/', 'drwxr-xr-x  l1sec research  ctf-writeups/', '-rw-r--r--  l1sec research  1024 README.md']),
-  v('ls', ['-lh'], 'insan-okur boyutlarla liste', ['drwxr-xr-x  l1sec research  web-security/', '-rw-r--r--  l1sec research  1.0K README.md']),
+  v('ls', ['-la'], 'ayrıntılı liste', ['total 7', 'drwxr-xr-x  l1sec research  web-security/', 'drwxr-xr-x  l1sec research  ctf-writeups/', 'drwxr-xr-x  l1sec research  linux-internals/', 'drwxr-xr-x  l1sec research  reverse-engineering/', 'drwxr-xr-x  l1sec research  ai-security/', '-rw-r--r--  l1sec research  1024 README.md']),
+  v('ls', ['-lh'], 'insan-okur boyutlarla liste', ['drwxr-xr-x  l1sec research  web-security/', 'drwxr-xr-x  l1sec research  ctf-writeups/', '-rw-r--r--  l1sec research  1.0K README.md']),
   v('ls', ['-R'], 'alt dizinlerle liste', ['./:', 'README.md', 'web-security/', './web-security:', 'owasp-top10.md', 'ssrf-lab.md']),
   v('ls', ['-t'], 'zamana göre sıralı', ['README.md', 'ai-security/', 'web-security/']),
   v('cp', ['-r'], 'dizinleri yinelemeli kopyala', ["cp: {target} sahte olarak kopyalandı (yinelemeli)."]),

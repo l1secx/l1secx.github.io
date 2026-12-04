@@ -12,7 +12,7 @@ const COMMAND_NAMES = [
   'truncate', 'tsort', 'tty', 'tree', 'uname', 'unexpand', 'uniq', 'unlink', 'users',
   'vdir', 'wc', 'which', 'who', 'whoami', 'whereis', 'yes',
   // shell builtins
-  'alias', 'bg', 'cd', 'command', 'echo', 'eval', 'exec', 'exit', 'export', 'fg',
+  'alias', 'bg', 'cd', 'clear', 'command', 'echo', 'eval', 'exec', 'exit', 'export', 'fg',
   'hash', 'help', 'history', 'jobs', 'kill', 'let', 'local', 'logout', 'popd', 'pushd',
   'read', 'readonly', 'return', 'set', 'shift', 'shopt', 'source', 'suspend', 'times',
   'trap', 'type', 'ulimit', 'umask', 'unset', 'wait',
@@ -42,7 +42,7 @@ const COMMAND_NAMES = [
   'evil-winrm', 'impacket-smbexec', 'impacket-psexec', 'impacket-secretsdump', 'enum4linux',
   'smbclient', 'rpcclient', 'wmiexec', 'redfish',
   // system / monitoring
-  'ps', 'top', 'htop', 'btop', 'glances', 'iostat', 'vmstat', 'mpstat', 'sar', 'pidstat',
+  'ps', 'top', 'htop', 'btop', 'uptime', 'glances', 'iostat', 'vmstat', 'mpstat', 'sar', 'pidstat',
   'nice', 'renice', 'taskset', 'chrt', 'ionice', 'lscpu', 'lsusb', 'lspci', 'lsblk',
   'lsscsi', 'lsns', 'lsmod', 'lsattr', 'smem', 'free', 'swapon', 'swapoff', 'mkswap',
   'mount', 'umount', 'blkid', 'fdisk', 'sfdisk', 'cfdisk', 'gdisk', 'parted', 'partprobe',

@@ -10,7 +10,7 @@ const FS: Record<string, string[]> = {
 }
 
 const FILES: Record<string, string> = {
-  'README.md': [
+  '~/README.md': [
     '# research journal',
     'Bu terminal simülasyondur: makineye bağlantı yok, çıktılar sahte.',
     "Tüm yazılar için site menüsündeki 'Araştırma' sayfasına bak.",

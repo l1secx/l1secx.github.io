@@ -77,7 +77,7 @@ export function TerminalCard() {
         } else if (matches.length > 1) {
           const commandLine: Line = { text: value, kind: 'cmd', cwd }
           setLines((prev) =>
-            [...prev, commandLine, { text: matches.join('  '), kind: 'muted' }].slice(-300),
+            [...prev, commandLine, { text: matches.join('  '), kind: 'muted' } as Line].slice(-300),
           )
         }
         return
@@ -92,7 +92,7 @@ export function TerminalCard() {
       } else if (matches.length > 1) {
         const commandLine: Line = { text: value, kind: 'cmd', cwd }
         setLines((prev) =>
-          [...prev, commandLine, { text: matches.join('  '), kind: 'muted' }].slice(-300),
+          [...prev, commandLine, { text: matches.join('  '), kind: 'muted' } as Line].slice(-300),
         )
       }
       return
@@ -130,7 +130,7 @@ export function TerminalCard() {
     <div className="terminal-card" aria-label="Etkileşimli sahte terminal">
       <div className="terminal-bar">
         <div><span /><span /><span /></div>
-        <span>~/research/journal</span>
+        <span className="terminal-title">~/research/journal — fake-sh 2.0</span>
         <span>l1sec</span>
       </div>
       <div

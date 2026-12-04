@@ -6,6 +6,15 @@ import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
 
+/** Canonical origin: custom domain from public/CNAME, else the GitHub Pages URL. */
+function siteBase(): string {
+  try {
+    return 'https://' + fs.readFileSync(path.resolve(__dirname, 'public/CNAME'), 'utf8').trim()
+  } catch {
+    return 'https://l1secx.github.io'
+  }
+}
+
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -23,6 +32,7 @@ react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       seoFiles(siteConfiguration),
+      spaFallback(),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -156,6 +166,42 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
           )
         }
 
+        // Static SEO: locale, site name, feed discovery and structured data.
+        tags.push(
+          { tag: 'meta', attrs: { property: 'og:site_name', content: title }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:locale', content: 'tr_TR' }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:type', content: 'website' }, injectTo: 'head' },
+          { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary' }, injectTo: 'head' },
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'alternate',
+              type: 'application/rss+xml',
+              title: 'l1sec/ — Araştırma Günlüğü',
+              href: '/rss.xml',
+            },
+            injectTo: 'head',
+          },
+          {
+            tag: 'script',
+            attrs: { type: 'application/ld+json' },
+            children: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Person',
+              name: 'Abdulkerem Demir',
+              alternateName: 'l1sec',
+              url: `${siteBase()}/`,
+              jobTitle: 'Güvenlik Araştırmacısı',
+              sameAs: [
+                'https://github.com/l1secx',
+                'https://x.com/l1secc',
+                'https://instagram.com/l1sec',
+              ],
+            }),
+            injectTo: 'head',
+          },
+        )
+
         if (googleAnalyticsId) {
           tags.push(
             {
@@ -221,8 +267,72 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   }
 }
 
+type BlogPostMeta = {
+  slug: string
+  title: string
+  date: string
+  summary: string
+  draft: boolean
+}
+
+/** Reads frontmatter-only metadata for sitemap/RSS (same rules as src/blog/posts.ts). */
+function readBlogPosts(blogDir: string): BlogPostMeta[] {
+  let files: string[] = []
+  try {
+    files = fs.readdirSync(blogDir).filter((file) => file.endsWith('.md'))
+  } catch {
+    return []
+  }
+
+  const posts = files.map((file) => {
+    const raw = fs.readFileSync(path.join(blogDir, file), 'utf8')
+    const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)
+    const data: Record<string, string> = {}
+
+    if (match) {
+      for (const line of match[1].split(/\r?\n/)) {
+        const field = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line)
+        if (!field) continue
+        let value = field[2].trim()
+        if (
+          (value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))
+        ) {
+          value = value.slice(1, -1)
+        }
+        data[field[1]] = value
+      }
+    }
+
+    return {
+      slug: file.replace(/\.md$/, ''),
+      title: data.title || 'Başlıksız',
+      date: data.date || '',
+      summary: data.summary || '',
+      draft: ['true', 'yes', 'on', '1'].includes((data.draft || '').toLowerCase()),
+    }
+  })
+
+  return posts.filter((post) => !post.draft).sort((a, b) => b.date.localeCompare(a.date))
+}
+
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function toUtcDate(value: string): Date | null {
+  if (!value) return null
+  const parsed = new Date(value.includes('T') ? value : `${value}T00:00:00Z`)
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 /**
- * Emits sitemap.xml and robots.txt from the blog content at build time.
+ * Emits sitemap.xml, rss.xml and robots.txt from the blog content at build time.
  * Blog posts live in content/blog/*.md, one file per route /blog/<slug>.
  * The canonical base URL comes from public/CNAME (GitHub Pages custom domain)
  * and falls back to the pages.github.io URL when no CNAME exists.
@@ -231,36 +341,99 @@ function seoFiles(config: FigmaSiteConfiguration): Plugin {
   return {
     name: 'seo-files',
     generateBundle() {
-      let base = 'https://l1secx.github.io'
-      try {
-        base = 'https://' + fs.readFileSync(path.resolve(__dirname, 'public/CNAME'), 'utf8').trim()
-      } catch {}
-
+      const base = siteBase()
       const blogDir = path.resolve(__dirname, 'content/blog')
-      let slugs: string[] = []
-      try {
-        slugs = fs
-          .readdirSync(blogDir)
-          .filter((file) => file.endsWith('.md'))
-          .map((file) => encodeURIComponent(file.replace(/\.md$/, '')))
-      } catch {}
+      const posts = readBlogPosts(blogDir)
 
-      const locations = [`${base}/`, `${base}/blog`, ...slugs.map((slug) => `${base}/blog/${slug}`)]
+      const locations: Array<{ loc: string; lastmod?: string }> = [
+        { loc: `${base}/` },
+        { loc: `${base}/blog` },
+        ...posts.map((post) => ({
+          loc: `${base}/blog/${encodeURIComponent(post.slug)}`,
+          lastmod: post.date || undefined,
+        })),
+      ]
       const sitemap =
         '<?xml version="1.0" encoding="UTF-8"?>\n' +
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        locations.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n') +
+        locations
+          .map(
+            ({ loc, lastmod }) =>
+              `  <url><loc>${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`,
+          )
+          .join('\n') +
         '\n</urlset>\n'
 
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
+
+      const items = posts
+        .map((post) => {
+          const url = `${base}/blog/${encodeURIComponent(post.slug)}`
+          const published = toUtcDate(post.date)
+          return [
+            '    <item>',
+            `      <title>${xmlEscape(post.title)}</title>`,
+            `      <link>${url}</link>`,
+            `      <guid isPermaLink="true">${url}</guid>`,
+            published ? `      <pubDate>${published.toUTCString()}</pubDate>` : '',
+            `      <description>${xmlEscape(post.summary)}</description>`,
+            '    </item>',
+          ]
+            .filter(Boolean)
+            .join('\n')
+        })
+        .join('\n')
+
+      const newest = toUtcDate(posts[0]?.date ?? '') ?? new Date()
+      const rss = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        '  <channel>',
+        '    <title>l1sec/ — Araştırma Günlüğü</title>',
+        `    <link>${base}/blog</link>`,
+        `    <atom:link href="${base}/rss.xml" rel="self" type="application/rss+xml" />`,
+        '    <description>CTF çözümleri, web güvenliği deneyleri, tersine mühendislik ve Linux notları.</description>',
+        '    <language>tr</language>',
+        `    <lastBuildDate>${newest.toUTCString()}</lastBuildDate>`,
+        items,
+        '  </channel>',
+        '</rss>',
+        '',
+      ].join('\n')
+
+      this.emitFile({ type: 'asset', fileName: 'rss.xml', source: rss })
 
       if (config.robots?.index !== false) {
         this.emitFile({
           type: 'asset',
           fileName: 'robots.txt',
-          source: `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`,
+          source: `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`,
         })
       }
+    },
+  }
+}
+
+/**
+ * GitHub Pages serves dist/404.html for unknown paths. Copying the built
+ * index shell there lets React Router render the right route (or the 404
+ * page) while keeping the original URL — no query-string redirect needed.
+ */
+function spaFallback(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'spa-404-fallback',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    closeBundle() {
+      const indexFile = path.resolve(__dirname, outDir, 'index.html')
+      if (!fs.existsSync(indexFile)) return
+      const html = fs
+        .readFileSync(indexFile, 'utf8')
+        .replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>')
+      fs.writeFileSync(path.resolve(__dirname, outDir, '404.html'), html)
     },
   }
 }

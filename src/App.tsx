@@ -1,21 +1,21 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Chrome'
 import HomePage from './pages/HomePage'
-import BlogPage from './pages/BlogPage'
-import PostPage from './pages/PostPage'
 import NotFoundPage from './pages/NotFoundPage'
 
-// GitHub Pages serves public/404.html for unknown paths; that page redirects
-// here with ?p=/original/path. Restore it before React Router mounts.
-function restoreRedirectedPath() {
-  const target = new URLSearchParams(window.location.search).get('p')
-  if (!target) return
+// Blog rotaları markdown bağımlılıklarını taşıdığı için ayrı yüklenir.
+const BlogPage = lazy(() => import('./pages/BlogPage'))
+const PostPage = lazy(() => import('./pages/PostPage'))
 
-  const path = target.startsWith('/') ? target : `/${target}`
-  window.history.replaceState(null, '', path)
+function RouteFallback() {
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      <span className="status-dot" />
+      Yükleniyor
+    </div>
+  )
 }
-
-restoreRedirectedPath()
 
 export default function App() {
   return (
@@ -23,8 +23,22 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/blog/:slug" element={<PostPage />} />
+          <Route
+            path="/blog"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <BlogPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/blog/:slug"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <PostPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

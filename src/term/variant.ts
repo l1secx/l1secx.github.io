@@ -15,6 +15,7 @@ export function v(
   description: string,
   output: string[],
   target?: boolean,
+  defaultTarget?: string,
 ): Variant {
-  return { cmd, tokens, description, output, target }
+  return { cmd, tokens, description, output, target, defaultTarget }
 }

@@ -61,7 +61,7 @@ const NEOFETCH_LINES: Line[] = [
 /** Builtins run before variant matching: shell semantics and jokes stay exact. */
 const FIRST_BUILTINS = new Set([
   'clear', 'exit', 'cd', 'cat', 'sudo', 'rm', 'echo', 'history', 'help', 'man',
-  'pwd', 'whoami', 'id', 'uname', 'date', 'env', 'neofetch', 'fastfetch',
+  'pwd', 'whoami', 'id', 'uname', 'hostname', 'uptime', 'date', 'env', 'neofetch', 'fastfetch',
   'cowsay', 'cowthink', 'cmatrix', 'ls', 'df', 'free', 'ps', 'git', 'curl',
   'wget', 'httpx', 'nmap', 'ping',
 ])
