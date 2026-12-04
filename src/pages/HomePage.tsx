@@ -1,8 +1,9 @@
-import { useRef, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowIcon, usePageMeta, pageTitleSuffix } from '../components/Chrome'
 import { TerminalCard } from '../components/Terminal'
-import { Clock, Marquee, Reveal, useTilt } from '../components/Motion'
+import { Marquee, Reveal, Clock, useTilt } from '../components/Motion'
+import { ScrollStage, Scramble } from '../components/Stage'
 import { TOTAL_RECORDS } from '../term/commands'
 
 type Project = {
@@ -147,6 +148,49 @@ export default function HomePage() {
     path: '/',
   })
   const heroRef = useRef<HTMLElement>(null)
+  const focusRef = useRef<HTMLElement>(null)
+
+  // Kaydırma ilerledikçe odak listesinde bir tarama çizgisi gibi
+  // satır satır ilerleyen vurgu.
+  useEffect(() => {
+    const section = focusRef.current
+    if (!section) return
+    const rows = Array.from(section.querySelectorAll<HTMLElement>('.interest-row'))
+    if (rows.length === 0) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    let frame = 0
+    let active = -1
+
+    const update = () => {
+      frame = 0
+      const rect = section.getBoundingClientRect()
+      const inView = rect.top < window.innerHeight * 0.9 && rect.bottom > window.innerHeight * 0.1
+      let next = -1
+      if (inView) {
+        const progress = (window.innerHeight * 0.62 - rect.top) / rect.height
+        next = Math.max(0, Math.min(rows.length - 1, Math.floor(progress * rows.length)))
+      }
+      if (next === active) return
+      active = next
+      rows.forEach((row, i) => row.classList.toggle('is-scan', i === active))
+    }
+
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+      rows.forEach((row) => row.classList.remove('is-scan'))
+    }
+  }, [])
 
   const onHeroMove = (event: MouseEvent<HTMLElement>) => {
     const el = heroRef.current
@@ -159,7 +203,8 @@ export default function HomePage() {
   return (
     <>
       <main id="top">
-        <section className="hero" aria-labelledby="hero-title" ref={heroRef} onMouseMove={onHeroMove}>
+        <ScrollStage height="150vh" className="hero-stage">
+          <section className="hero" aria-labelledby="hero-title" ref={heroRef} onMouseMove={onHeroMove}>
           <div className="hero-grid" aria-hidden="true" />
           <div className="hero-glow" aria-hidden="true" />
           <div className="hero-scan" aria-hidden="true" />
@@ -171,7 +216,7 @@ export default function HomePage() {
           <div className="hero-top">
             <div className="hero-kicker">
               <span className="status-dot" />
-              İstanbul, TR — Fırsatlara açık
+              <Scramble text="İSTANBUL, TR — FIRSATLARA AÇIK" duration={900} />
             </div>
             <div className="hero-meta">
               <span><b><Clock /></b></span>
@@ -227,7 +272,17 @@ export default function HomePage() {
               ))}
             </Marquee>
           </div>
+
+          {/* Sahne ilerledikçe değişen durum satırı. */}
+          <div className="stage-status" aria-hidden="true">
+            <span>DOSYA AÇILIYOR</span>
+            <span>KAYITLAR ÇÖZÜLÜYOR</span>
+            <span>YÜZEY TARANIYOR</span>
+          </div>
+
+          <div className="hero-veil" aria-hidden="true" />
         </section>
+        </ScrollStage>
 
         <section className="about section" id="about">
           <span className="ghost-num" aria-hidden="true">01</span>
@@ -235,7 +290,7 @@ export default function HomePage() {
           <Reveal>
             <div className="section-label">
               <span>01</span>
-              Hakkımda
+              <Scramble text="ÖZNE" />
             </div>
           </Reveal>
 
@@ -274,14 +329,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="expertise section" id="focus" aria-labelledby="expertise-title">
+        <section className="expertise section" id="focus" aria-labelledby="expertise-title" ref={focusRef}>
           <span className="ghost-num light" aria-hidden="true">02</span>
 
           <div className="section-heading">
             <Reveal>
               <div className="section-label light">
                 <span>02</span>
-                Odak
+                <Scramble text="YÜZEY" />
               </div>
             </Reveal>
             <Reveal delay={70}>
@@ -315,7 +370,7 @@ export default function HomePage() {
               <Reveal>
                 <div className="section-label">
                   <span>03</span>
-                  Seçili işler
+                  <Scramble text="OPERASYONLAR" />
                 </div>
               </Reveal>
               <Reveal delay={60}>
@@ -347,7 +402,7 @@ export default function HomePage() {
             <Reveal>
               <div className="section-label light">
                 <span>04</span>
-                Araştırma günlüğü
+                <Scramble text="KAYITLAR" />
               </div>
             </Reveal>
             <Reveal delay={70}>

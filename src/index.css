@@ -102,6 +102,206 @@ body::after {
   to { opacity: 1; }
 }
 
+/* ---------- sahne: kaydırma = zaman çizelgesi ---------- */
+
+.stage {
+  position: relative;
+  height: var(--stage-h, 170vh);
+}
+
+.stage-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.hero-stage .hero {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Sahne ilerledikçe açılış kararır, tipografi yukarı süzülür. */
+.hero-veil {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background: var(--ink);
+  /* Kare çarpımı: kararma geç başlar, sona doğru hızlanır. */
+  opacity: calc(var(--p, 0) * var(--p, 0) * 0.72);
+  pointer-events: none;
+}
+
+.hero-stage .hero h1 {
+  transform: translate3d(0, calc(var(--p, 0) * -5vh), 0);
+}
+
+/* Satırlar farklı hızda ayrılır: film jeneriği gibi. */
+.hero-stage .hero h1 .word:nth-child(1) {
+  transform: translate3d(0, calc(var(--p, 0) * -7vh), 0);
+}
+
+.hero-stage .hero h1 .word:nth-child(2) {
+  transform: translate3d(calc(8% + var(--p, 0) * 3vw), calc(var(--p, 0) * 0.6vh), 0);
+}
+
+.hero-stage .hero h1 .word:nth-child(3) {
+  transform: translate3d(0, calc(var(--p, 0) * 8vh), 0);
+}
+
+.hero-stage .hero-top,
+.hero-stage .hero-bottom {
+  opacity: calc(1 - var(--p, 0) * 0.95);
+  transform: translate3d(0, calc(var(--p, 0) * 2.4vh), 0);
+}
+
+.hero-stage .hero-ticker {
+  opacity: calc(1 - var(--p, 0) * 1.6);
+}
+
+.hero-stage .hero::before {
+  transform: rotate(calc(var(--p, 0) * 32deg)) scale(calc(1 + var(--p, 0) * 0.16));
+}
+
+.hero-stage .hero-side,
+.hero-stage .hero-reticle {
+  opacity: calc(0.7 - var(--p, 0) * 0.7);
+}
+
+/* Sahne ilerledikçe değişen durum satırı. */
+.stage-status {
+  position: absolute;
+  z-index: 3;
+  top: 132px;
+  left: 50%;
+  height: 14px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.stage-status span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  color: var(--acid);
+  opacity: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.stage-status span:nth-child(1) {
+  opacity: clamp(0, calc(1 - var(--p, 0) * 2.8), 1);
+}
+
+.stage-status span:nth-child(2) {
+  opacity: clamp(0, min(calc(var(--p, 0) * 6 - 1), calc(4 - var(--p, 0) * 6)), 1);
+}
+
+.stage-status span:nth-child(3) {
+  opacity: clamp(0, calc(var(--p, 0) * 2.8 - 1.7), 1);
+}
+
+/* Kısa ekranlarda sahne taşmasın. */
+@media (max-height: 760px) {
+  .hero h1 {
+    font-size: clamp(48px, 10.2vw, 128px);
+  }
+
+  .hero {
+    padding-top: 108px;
+  }
+}
+
+/* ---------- dosya göstergesi ---------- */
+
+.hud {
+  position: fixed;
+  z-index: 69;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid rgba(243, 239, 228, 0.16);
+  border-radius: 100px;
+  background: rgba(10, 11, 9, 0.94);
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  gap: 10px;
+  letter-spacing: 0.14em;
+  pointer-events: none;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  transition: opacity 340ms ease, transform 340ms var(--ease);
+}
+
+.hud.is-out,
+.hud.is-away {
+  opacity: 0;
+  transform: translate(-50%, -10px);
+}
+
+.hud-key { color: rgba(243, 239, 228, 0.42); letter-spacing: 0.2em; }
+.hud-index { color: var(--paper); font-variant-numeric: tabular-nums; }
+.hud-percent { color: rgba(243, 239, 228, 0.62); font-variant-numeric: tabular-nums; }
+
+.hud-sep {
+  width: 1px;
+  height: 10px;
+  background: rgba(243, 239, 228, 0.18);
+}
+
+.hud-code {
+  color: var(--acid);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  transition: color 300ms ease;
+}
+
+.hud.is-idle .hud-code { color: rgba(243, 239, 228, 0.45); }
+
+.hud-bars {
+  display: flex;
+  width: 34px;
+  height: 9px;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hud-bars i {
+  flex: 1;
+  height: 100%;
+  background: var(--acid);
+  opacity: 0.7;
+  transform: scaleY(0.14);
+  transform-origin: 50% 100%;
+}
+
+/* ---------- şifre çözme ---------- */
+
+.scramble { font-variant-numeric: tabular-nums; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 /* ---------- smooth scroll (Lenis) ---------- */
 
 html.lenis,
@@ -893,6 +1093,18 @@ html.lenis body {
 .interest-row:hover .row-arrow { border-color: rgba(10, 11, 9, 0.5); transform: rotate(45deg); }
 .interest-row:hover .row-arrow svg { stroke: var(--ink); }
 .interest-row:hover h3 { transform: translateX(6px); }
+
+/* Kaydırmayla ilerleyen tarama vurgusu — hover'ın aynısı, ama scroll sürüyor. */
+.interest-row.is-scan { padding: 0 28px; color: var(--ink); }
+.interest-row.is-scan::before { transform: scaleY(1); }
+.interest-row.is-scan .interest-number { color: rgba(10, 11, 9, 0.55); }
+.interest-row.is-scan p { color: rgba(10, 11, 9, 0.72); }
+.interest-row.is-scan h3 { transform: translateX(6px); }
+.interest-row.is-scan .row-arrow {
+  border-color: rgba(10, 11, 9, 0.5);
+  transform: rotate(45deg);
+}
+.interest-row.is-scan .row-arrow svg { stroke: var(--ink); }
 
 .interest-number {
   color: rgba(243, 239, 228, 0.5);
@@ -1983,6 +2195,7 @@ footer {
 /* ---------- responsive ---------- */
 
 @media (max-width: 1180px) {
+  .hud { display: none; }
   .project-card:nth-child(n) { grid-column: span 6; }
   .footer-top { grid-template-columns: 1fr 1fr; }
   .footer-top > *:last-child { grid-column: 2; }
@@ -1990,6 +2203,7 @@ footer {
 
 @media (max-width: 960px) {
   .nav-wrap { height: 76px; }
+  .hud { display: none; }
 
   .menu-button {
     display: flex;
@@ -2064,6 +2278,7 @@ footer {
   }
 
   .interest-row:hover { padding: 26px 18px; }
+  .interest-row.is-scan { padding: 26px 18px; }
 
   .research { grid-template-columns: 1fr; padding-top: 110px; padding-bottom: 110px; }
   .work { padding-top: 110px; padding-bottom: 110px; }
@@ -2077,6 +2292,7 @@ footer {
   .nav-wrap.is-scrolled { top: 8px; right: 8px; left: 8px; height: 56px; }
 
   .hero { padding-top: 96px; }
+  .stage-status { display: none; }
   .hero h1 { margin-top: 28px; font-size: clamp(52px, 18.5vw, 92px); line-height: 0.84; }
   .hero .outline-word { transform: translateX(4%); }
   .hero-meta { display: none; }
@@ -2150,4 +2366,11 @@ footer {
 
   .reveal { opacity: 1; transform: none; }
   .reveal.is-in .project-card { animation: none; opacity: 1; }
+
+  /* Sahne kilidi kalkar: sayfa normal akışta kaydırılır. */
+  .stage { height: auto !important; }
+  .stage-pin { position: static; height: auto; overflow: visible; }
+  .hero-stage .hero { height: auto; min-height: 100svh; }
+  .hero-veil { display: none; }
+  .stage-status { display: none; }
 }

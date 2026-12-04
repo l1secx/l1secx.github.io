@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Clock, ScrollProgress } from './Motion'
+import { DossierHud } from './Hud'
 import { initSmoothScroll, scrollToTarget } from '../lib/smoothScroll'
 
 export function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
@@ -127,12 +128,13 @@ function Header() {
     .join(' ')
 
   return (
-    <header className={className}>
-      <Link className="wordmark" to="/" aria-label="Ana sayfa">
-        l1sec<span className="accent">/</span>
-      </Link>
+    <>
+      <header className={className}>
+        <Link className="wordmark" to="/" aria-label="Ana sayfa">
+          l1sec<span className="accent">/</span>
+        </Link>
 
-      <nav
+        <nav
         id="site-nav"
         className={menuOpen ? 'nav-links is-open' : 'nav-links'}
         aria-label="Ana menü"
@@ -182,7 +184,11 @@ function Header() {
         <span />
         <span />
       </button>
-    </header>
+      </header>
+
+      {/* Menü gizlendiğinde sahne göstergesi onun yerini alır. */}
+      <DossierHud visible={hidden && !menuOpen} />
+    </>
   )
 }
 
