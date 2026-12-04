@@ -2192,10 +2192,414 @@ footer {
   text-transform: uppercase;
 }
 
+/* ============================================================
+   FİLM — tek sahne alanı, kaydırma = playhead
+   ============================================================ */
+
+.film { position: relative; background: var(--ink); }
+
+.film-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.film-anchor {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.film-veil {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 92px var(--pad) 74px;
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+}
+
+.scene-inner {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.scene-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: clamp(14px, 2.6vh, 30px);
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.scene-label > span { opacity: 0.45; }
+.scene-label.light { color: rgba(243, 239, 228, 0.85); }
+
+.scene-line {
+  flex: 0 0 44px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+/* --- 00 giriş --- */
+
+.scene-hero {
+  padding: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.scene-hero .hero {
+  height: 100%;
+  min-height: 0;
+  padding: 100px var(--pad) 62px;
+}
+
+/* --- 01 özne --- */
+
+.scene-about {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.scene-about .lead {
+  max-width: 1080px;
+  margin: 0;
+  font-size: clamp(26px, min(3.4vw, 4.1vh), 46px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.scene-about-lower {
+  display: grid;
+  margin-top: clamp(20px, 4vh, 42px);
+  align-items: start;
+  gap: clamp(24px, 4vw, 64px);
+  grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.6fr);
+}
+
+.scene-about .about-dossier {
+  padding-top: 14px;
+  font-size: 10px;
+  gap: 9px;
+}
+
+.scene-about .about-columns {
+  gap: 30px;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.scene-about .about-columns p { padding-top: 14px; }
+
+/* --- 02 yüzey --- */
+
+.scene-focus {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.scene-focus h2 {
+  max-width: 940px;
+  margin: 0 0 clamp(14px, 2.6vh, 28px);
+  font-family: var(--font-display);
+  font-size: clamp(26px, min(3.6vw, 4.3vh), 48px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.scene-focus h2 em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.scene-focus .interest-row {
+  min-height: clamp(74px, 10vh, 100px);
+  grid-template-columns: 0.35fr 1.1fr 1.85fr auto;
+}
+
+.scene-focus .interest-row h3 { font-size: clamp(19px, 1.9vw, 26px); }
+
+/* --- 03 operasyonlar --- */
+
+.scene-work {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.scene-work .scene-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: clamp(16px, 3vh, 34px);
+  gap: 24px;
+}
+
+.scene-work .scene-head .scene-label { margin-bottom: 0; }
+
+.scene-work h2 {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, min(3.6vw, 4.2vh), 50px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.scene-work .text-link { white-space: nowrap; }
+
+.film-projects {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.film-projects .project-card {
+  min-height: 0;
+  height: clamp(250px, 36vh, 350px);
+  padding: 18px;
+  grid-column: auto;
+  opacity: 1;
+  animation: none;
+  transform: none;
+}
+
+.film-projects .project-card:hover { transform: translateY(-4px); }
+.film-projects .project-card.featured:hover { transform: translateY(-4px); }
+
+.film-projects .project-topline {
+  font-size: 8px;
+  gap: 8px;
+  letter-spacing: 0.1em;
+}
+
+.film-projects .project-topline span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.film-projects .project-flag { display: none; }
+
+.film-projects .project-symbol {
+  top: 40px;
+  right: 16px;
+  font-size: 46px;
+}
+
+.film-projects .project-content h3 {
+  margin-bottom: 8px;
+  font-size: clamp(22px, 2vw, 32px);
+}
+
+.film-projects .project-content p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #4f5146;
+  font-size: 11.5px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.film-projects .project-card.featured .project-content p { color: rgba(243, 239, 228, 0.7); }
+
+.film-projects .project-card:hover .project-content p { color: rgba(243, 239, 228, 0.72); }
+
+.film-projects .tag-list { margin-top: 14px; gap: 5px; }
+.film-projects .tag-list span { padding: 4px 8px; font-size: 8px; }
+
+.film-projects .project-arrow {
+  right: 16px;
+  bottom: 16px;
+  width: 32px;
+  height: 32px;
+}
+
+.film-projects .project-arrow svg { width: 13px; height: 13px; }
+
+/* --- 04 kayıtlar --- */
+
+.scene-research {
+  background: var(--ink-2);
+  color: var(--paper);
+}
+
+.scene-research-grid {
+  display: grid;
+  align-items: center;
+  gap: clamp(28px, 4vw, 70px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+}
+
+.scene-research h2 {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, min(4.6vw, 6.6vh), 70px);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+.scene-research h2 em {
+  color: rgba(243, 239, 228, 0.45);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.scene-research-copy p {
+  max-width: 400px;
+  color: rgba(243, 239, 228, 0.62);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.scene-research .coming-soon { margin-top: 22px; }
+.scene-research .terminal-card { transform: none; }
+
+.scene-research .terminal-body {
+  max-height: min(44vh, 380px);
+  padding: 24px 22px;
+  font-size: 10.5px;
+  line-height: 1.9;
+}
+
+/* --- 05 temas --- */
+
+.scene-contact {
+  background: var(--acid);
+  color: var(--ink);
+}
+
+.scene-contact h2 {
+  margin: clamp(12px, 2.4vh, 24px) 0 clamp(12px, 2.4vh, 26px);
+  font-family: var(--font-display);
+  font-size: clamp(38px, min(6.4vw, 9.6vh), 104px);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 0.84;
+}
+
+.scene-contact h2 em {
+  color: rgba(10, 11, 9, 0.45);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.scene-contact .contact-links { max-width: 900px; }
+
+.scene-contact .contact-links a {
+  padding: clamp(9px, 1.6vh, 16px) 0;
+  font-size: clamp(18px, 2.2vw, 28px);
+}
+
+.scene-contact .contact-marquee {
+  margin: clamp(14px, 2.6vh, 28px) calc(var(--pad) * -1) 0;
+}
+
+.scene-contact .contact-marquee .marquee-group > span {
+  font-size: clamp(18px, 2.2vw, 30px);
+  line-height: 1.8;
+}
+
+.scene-contact .contact-ghost { top: -12%; right: 0; font-size: 40vw; }
+
+/* --- oynatıcı çubuğu --- */
+
+.filmbar {
+  position: fixed;
+  z-index: 75;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  height: 46px;
+  align-items: center;
+  padding: 0 20px;
+  border-top: 1px solid rgba(243, 239, 228, 0.1);
+  background: rgba(10, 11, 9, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: rgba(243, 239, 228, 0.7);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  gap: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: transform 400ms var(--ease);
+}
+
+.filmbar.is-done { transform: translateY(101%); }
+
+.filmbar-play { color: var(--acid); font-size: 8px; }
+.filmbar-index { color: var(--paper); font-variant-numeric: tabular-nums; }
+
+.filmbar-code {
+  min-width: 132px;
+  color: var(--acid);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.filmbar-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: rgba(243, 239, 228, 0.14);
+}
+
+.filmbar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--acid);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.filmbar-tick {
+  position: absolute;
+  top: -4px;
+  width: 1px;
+  height: 10px;
+  background: rgba(243, 239, 228, 0.32);
+}
+
+.filmbar-time {
+  color: rgba(243, 239, 228, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 1180px) {
   .hud { display: none; }
+  .film-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .film-projects .project-card { height: clamp(220px, 26vh, 280px); }
   .project-card:nth-child(n) { grid-column: span 6; }
   .footer-top { grid-template-columns: 1fr 1fr; }
   .footer-top > *:last-child { grid-column: 2; }
@@ -2204,6 +2608,46 @@ footer {
 @media (max-width: 960px) {
   .nav-wrap { height: 76px; }
   .hud { display: none; }
+
+  /* Film kapanır: sahneler normal akışta üst üste dizilir. */
+  .film { height: auto !important; }
+  .film-pin { position: static; height: auto; overflow: visible; background: none; }
+  .filmbar,
+  .film-anchor { display: none; }
+  .scene {
+    position: relative;
+    inset: auto;
+    padding: 88px var(--pad) 72px;
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .scene-hero { padding: 0; }
+  .scene-hero .hero { height: auto; min-height: 100svh; padding: 96px var(--pad) 0; }
+
+  .scene-about .lead { font-size: clamp(26px, 7.4vw, 40px); }
+  .scene-about-lower { margin-top: 34px; grid-template-columns: 1fr; gap: 26px; }
+  .scene-about .about-columns { gap: 24px; }
+  .scene-about .about-columns p { padding-top: 18px; }
+
+  .scene-focus .interest-row {
+    min-height: 0;
+    padding: 22px 0;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+  }
+  .scene-focus .interest-row p { display: none; }
+  .scene-focus h2 { font-size: clamp(24px, 6.4vw, 36px); }
+
+  .scene-work .scene-head { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .film-projects { grid-template-columns: 1fr; }
+  .film-projects .project-card { min-height: 300px; height: auto; }
+
+  .scene-research-grid { grid-template-columns: 1fr; gap: 30px; }
+  .scene-research h2 { font-size: clamp(32px, 9vw, 48px); }
+
+  .scene-contact .contact-links { max-width: none; }
+  .scene-contact h2 { font-size: clamp(38px, 10.5vw, 64px); }
 
   .menu-button {
     display: flex;
@@ -2373,4 +2817,17 @@ footer {
   .hero-stage .hero { height: auto; min-height: 100svh; }
   .hero-veil { display: none; }
   .stage-status { display: none; }
+
+  .film { height: auto !important; }
+  .film-pin { position: static; height: auto; overflow: visible; }
+  .filmbar,
+  .film-anchor { display: none; }
+  .scene {
+    position: relative;
+    inset: auto;
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .scene-hero .hero { min-height: 100svh; }
 }

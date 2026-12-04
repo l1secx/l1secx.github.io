@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Clock, ScrollProgress } from './Motion'
-import { DossierHud } from './Hud'
 import { initSmoothScroll, scrollToTarget } from '../lib/smoothScroll'
 
 export function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
@@ -185,9 +184,6 @@ function Header() {
         <span />
       </button>
       </header>
-
-      {/* Menü gizlendiğinde sahne göstergesi onun yerini alır. */}
-      <DossierHud visible={hidden && !menuOpen} />
     </>
   )
 }
